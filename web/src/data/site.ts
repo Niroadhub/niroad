@@ -22,6 +22,8 @@ export const networks = {
     id: 4663,
     name: 'Robinhood Chain',
     rpc: 'https://rpc.mainnet.chain.robinhood.com',
+    // Keyless public endpoint from dRPC, tried when the official RPC does not answer.
+    fallbackRpc: 'https://robinhood.drpc.org',
     explorer: 'https://robinhoodchain.blockscout.com',
   },
   46630: {

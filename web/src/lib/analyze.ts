@@ -7,6 +7,7 @@ import {
   erc20Abi,
   formatEther,
   formatUnits,
+  fallback,
   http,
   getAddress,
   maxUint256,
@@ -45,7 +46,15 @@ export function chainFor(chainId: number) {
 
 export function clientFor(chainId: number): PublicClient | null {
   const chain = chainFor(chainId);
-  return chain ? (createPublicClient({ chain, transport: http(undefined, { timeout: 12_000 }) }) as PublicClient) : null;
+  if (!chain) return null;
+  const urls = rpcUrls(chainId);
+  const transport = urls.length > 1 ? fallback(urls.map((u) => http(u, { timeout: 12_000 }))) : http(urls[0], { timeout: 12_000 });
+  return createPublicClient({ chain, transport }) as PublicClient;
+}
+
+export function rpcUrls(chainId: number): string[] {
+  const n = networkFor(chainId) as { rpc: string; fallbackRpc?: string } | null;
+  return n ? [n.rpc, n.fallbackRpc].filter((u): u is string => !!u) : [];
 }
 
 type Decoded =

@@ -1,10 +1,13 @@
-import { createPublicClient, defineChain, http } from 'viem';
+import { createPublicClient, defineChain, fallback, http } from 'viem';
 
 export const NETWORKS = {
   mainnet: {
     id: 4663,
     name: 'Robinhood Chain',
     rpc: 'https://rpc.mainnet.chain.robinhood.com',
+    // dRPC's keyless public endpoint, named among the providers in Robinhood's docs. Used when the
+    // official RPC does not answer, for example where an ISP blocks robinhood.com.
+    fallbackRpc: 'https://robinhood.drpc.org',
     explorer: 'https://robinhoodchain.blockscout.com',
   },
   testnet: {
@@ -21,7 +24,8 @@ export function loadConfig(env = process.env) {
   const key = (env.COSIGN_NETWORK || 'mainnet').toLowerCase();
   const base = NETWORKS[key];
   if (!base) throw new Error(`COSIGN_NETWORK must be "mainnet" or "testnet", got "${env.COSIGN_NETWORK}"`);
-  const network = { ...base, key, rpc: env.COSIGN_RPC_URL || base.rpc };
+  const custom = env.COSIGN_RPC_URL;
+  const network = { ...base, key, rpc: custom || base.rpc, fallbackRpc: custom ? undefined : base.fallbackRpc };
   const maxEth = env.COSIGN_MAX_ETH ? String(env.COSIGN_MAX_ETH).trim() : null;
   const allowTo = (env.COSIGN_ALLOW_TO || '')
     .split(',')
@@ -42,5 +46,6 @@ export function makeClient(network) {
     rpcUrls: { default: { http: [network.rpc] } },
     blockExplorers: { default: { name: 'Explorer', url: network.explorer } },
   });
-  return createPublicClient({ chain, transport: http(network.rpc, { timeout: 15_000 }) });
+  const transports = [network.rpc, network.fallbackRpc].filter(Boolean).map((url) => http(url, { timeout: 15_000 }));
+  return createPublicClient({ chain, transport: transports.length > 1 ? fallback(transports) : transports[0] });
 }

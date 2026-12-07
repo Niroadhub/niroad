@@ -70,6 +70,12 @@ The server tests run it over stdio with the MCP SDK client: tool list, ETH trans
 
 `test/trade.test.js` checks the swap and Pons call data against a stand-in chain client: fee-tier choice, minimum output, ETH in and out, approvals, the Pons curve math and its refusals. These tests do not touch Robinhood Chain. Before you rely on swaps or Pons buys, draft a small one on mainnet and read the sign page's live quote and simulation before signing.
 
+## Check against the chain
+
+`npm run check:chain` makes read-only calls to Robinhood Chain mainnet: the router, quoter and Pons factory exist, the router's WETH matches, and a 0.001 ETH swap simulates through the router. Add `-- --pons <token>` to also simulate a buy on a Pons curve. It sends nothing. Every trade is an `eth_call` from a placeholder address with its balance overridden.
+
+Without `COSIGN_RPC_URL`, Cosign uses the official RPC and falls back to dRPC's public endpoint (`robinhood.drpc.org`) when the official one does not answer. To use your own RPC, put `COSIGN_RPC_URL=<url>` in `mcp/.env.local`. Git ignores that file. The script prints the RPC host, never the key.
+
 ## Network values
 
 The RPC and explorer URLs in `src/network.js` come from public Robinhood Chain docs. Check them against docs.robinhood.com before you depend on them.

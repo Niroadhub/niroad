@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { createWalletClient, custom, formatEther, numberToHex, parseEther, type EIP1193Provider } from 'viem';
 import { decodeDraft, encodeDraft, payloadFrom, type Draft } from './draft';
-import { analyze, chainFor, clientFor, networkFor, offlineReading, type Check, type Reading } from './analyze';
+import { analyze, chainFor, clientFor, networkFor, offlineReading, rpcUrls, type Check, type Reading } from './analyze';
 import { prefersReducedMotion } from '../engine';
 import { draftKey, record, ruleChecks } from './desk';
 
@@ -149,7 +149,7 @@ export function mountSignPage() {
           chainId: numberToHex(chainId),
           chainName: net.name,
           nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-          rpcUrls: [net.rpc],
+          rpcUrls: rpcUrls(chainId),
           blockExplorerUrls: [net.explorer],
         }],
       });
