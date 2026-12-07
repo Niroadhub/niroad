@@ -11,7 +11,7 @@ import '../styles/sheet.css';
         Cosign reads the draft from the link itself and checks it against the chain. Nothing is sent until you
         approve it in your wallet.
       </p>
-      <p class="label">Your draft never leaves this browser tab. It lives in the part of the link after the #.</p>
+      <p class="signpage__foot">Your draft never leaves this browser tab. It lives in the part of the link after the #.</p>
     </div>
 
     <div class="signpage__main">
@@ -102,10 +102,11 @@ import '../styles/sheet.css';
 </Base>
 
 <style>
-  .signpage { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) clamp(4rem, 3rem + 4vw, 7rem); row-gap: 2rem; align-items: start; }
+  .signpage { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) clamp(3rem, 2rem + 3vw, 5rem); row-gap: 2rem; align-items: start; }
   .signpage__intro { grid-column: 1 / span 4; display: grid; gap: 1.25rem; position: sticky; top: 2rem; }
   .signpage__title { font-family: var(--f-display); font-size: var(--t-xl); line-height: 0.98; letter-spacing: -0.035em; margin-left: -0.04em; }
-  .signpage__lead { max-width: 36ch; }
+  .signpage__lead { max-width: 36ch; margin-top: 0.75rem; }
+  .signpage__foot { font-size: 0.9375rem; line-height: 1.45; color: var(--c-muted); max-width: 36ch; }
   .signpage__main { grid-column: 6 / span 7; }
 
   .emptysheet__sign .sigline { opacity: 0.45; }

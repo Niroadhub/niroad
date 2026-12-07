@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import CopyBlock from '../components/CopyBlock.astro';
 import { networks, mcpConfig, sourceConfig, site } from '../data/site';
+import '../styles/sheet.css';
 
 const published = site.npmPublished;
 const toc = [
@@ -121,7 +122,13 @@ const linkShape = `{
           the <code>#</code> stays in your browser: it is never sent to the server that hosts the page. Anyone with the link can read
           the draft, so treat it like an unsigned cheque.
         </p>
-        <CopyBlock code={linkShape} label="Decoded draft" />
+        <figure class="sheet linksheet">
+          <figcaption class="sheet__head">
+            <span class="sheet__kind">Draft, decoded</span>
+            <span class="label">What follows #d= in a link, before encoding</span>
+          </figcaption>
+          <pre class="linksheet__pre" tabindex="0" aria-label="Decoded draft"><code>{linkShape}</code></pre>
+        </figure>
       </section>
 
       <section id="checks">
@@ -188,6 +195,7 @@ const linkShape = `{
 <style>
   .docs { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) 0; align-items: start; row-gap: 1.5rem; }
   .docs__toc { grid-column: 1 / span 3; position: sticky; top: 1.5rem; }
+  .docs__body { counter-reset: clause; }
   .toc ul { list-style: none; padding: 0; display: grid; gap: 0.1rem; margin-top: 0.5rem; }
   .toc a { display: inline-flex; min-height: 40px; align-items: center; font-size: var(--t-s); background-position: 0 calc(100% - 8px); }
   .toc__summary { font-size: var(--t-xs); color: var(--c-muted); min-height: 44px; display: flex; align-items: center; list-style: none; }
@@ -197,11 +205,17 @@ const linkShape = `{
   .toc a[aria-current='location'] { background-size: 100% 1.5px; font-weight: 560; }
   .toc a[aria-current='location']:hover { background-size: 100% 3px; color: var(--c-accent); }
 
-  .docs__body { grid-column: 5 / span 7; min-width: 0; }
+  .docs__body { grid-column: 4 / span 8; min-width: 0; padding-left: clamp(0rem, -3rem + 6vw, 5rem); }
   .docs__title { font-family: var(--f-display); font-size: var(--t-xl); line-height: 0.98; letter-spacing: -0.035em; margin-left: -0.04em; }
   .docs__lead { font-size: var(--t-m); line-height: 1.45; margin-top: 1.25rem; max-width: 40ch; }
   .docs__body section { padding-top: clamp(3rem, 2rem + 3vw, 5rem); display: grid; gap: 1rem; scroll-margin-top: 1rem; }
-  .docs__body h2 { font-family: var(--f-display); font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.025em; }
+  .docs__body h2 { font-family: var(--f-display); font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.025em; padding-bottom: 0.6rem; border-bottom: 1.5px solid var(--c-fg); }
+  /* Sections read as numbered clauses, the same § marks as the home page's promises. */
+  .docs__body section > h2::before { counter-increment: clause; content: '§' counter(clause); margin-right: 0.4em; color: var(--c-muted); }
+  .linksheet { margin: 0.5rem 0 0; transform: rotate(-0.4deg); gap: 1rem; }
+  .linksheet .sheet__kind { font-size: var(--t-m); }
+  .docs__body .linksheet code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  .linksheet__pre { margin: 0; overflow-x: auto; font-size: var(--t-s); line-height: 1.7; color: var(--c-fg); }
   .docs__body p, .docs__body li { max-width: 64ch; }
   .docs__body ul { padding-left: 1.1rem; display: grid; gap: 0.5rem; }
   .docs__body code { font-size: 0.88em; background: rgb(22 33 58 / 0.07); padding: 0.05em 0.3em; border-radius: var(--radius); overflow-wrap: anywhere; }
@@ -216,7 +230,7 @@ const linkShape = `{
   .stack--config tbody th { width: 1%; white-space: nowrap; }
   .stack--config td:nth-child(2) { white-space: nowrap; }
   .docs__body thead th { white-space: nowrap; }
-  .tooldefs { display: grid; border-top: 1px solid var(--c-line); }
+  .tooldefs { display: grid; }
   .tooldefs div { padding-block: 1rem; border-bottom: 1px solid var(--c-line); display: grid; gap: 0.35rem; }
   .tooldefs dt code { background: none; padding: 0; font-size: var(--t-body); }
 
@@ -227,10 +241,16 @@ const linkShape = `{
     .docs__body .stack th, .docs__body .stack td { display: block; padding: 0.35rem 0; border: 0; width: auto; white-space: normal; }
     .stack th::before, .stack td::before { content: attr(data-label); display: block; font-size: var(--t-xs); color: var(--c-muted); font-weight: 400; margin-bottom: 0.1rem; }
     .stack td code, .stack th code { white-space: normal; overflow-wrap: anywhere; }
+    /* Settings: the variable is the row's heading and the default sits inline under it. */
+    .stack--config th::before, .stack--config td:nth-child(3)::before { display: none; }
+    .stack--config th code { font-size: var(--t-s); background: none; padding: 0; }
+    .docs__body .stack--config td:nth-child(2) { font-size: var(--t-xs); color: var(--c-muted); padding-top: 0; }
+    .stack--config td:nth-child(2)::before { content: 'Default: '; display: inline; font-size: inherit; }
+    .linksheet { transform: none; }
   }
   @media (max-width: 1023.98px) {
     .docs__toc { grid-column: 1 / -1; position: static; border-bottom: 1px solid var(--c-line); }
-    .docs__body { grid-column: 1 / -1; }
+    .docs__body { grid-column: 1 / -1; padding-left: 0; }
     .toc:not([open]) { padding-bottom: 0; }
     .toc__summary { cursor: pointer; }
     .toc__summary::after { display: inline; }

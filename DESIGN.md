@@ -27,7 +27,7 @@ Picked A: it fits the name (cosign = countersign) and the product's real mechani
 ```
 Idea:        The agent fills in the form. Nothing happens until you sign the bottom line.
 Metaphor:    a two-party countersignature form (bank or legal paperwork)
-Signature:   hero signature line; scroll scrubs an SVG signature stroke across it, a stamp lands at the end
+Signature:   hero signature line; the signature inks itself once the draft fields have typed in (on a phone, once the sheet is in view), then a stamp lands
 Emotion:     calm control. Paper, not a trading terminal.
 Motion verb: ink in, left to right (pen-stroke wipes, underlines that draw, fills that flood from the left)
 Screenshot:  the example draft sheet: machine-typed fields above, a blue signature over the line, stamp tilted
@@ -87,7 +87,8 @@ Shadow: one elevation only, on the paper sheets (they sit on the ground like rea
 - Page transition: the next sheet slides up over the current one, like turning to a new form in a pad. The sheet carries the destination's form title.
 - Stamps: a rubber stamp comes down at 2.4x, lands in 0.3s with `power4.in`, and jolts the sheet it hits. Used for Countersigned, Void, Pending and Live.
 - Demo: the visitor's own pointer is the pen. A canvas records the stroke, and "Sign for me" draws the house signature for keyboard users.
-- At rest: the page is still on purpose. The product's promise is that nothing moves until you act, so there is no idle animation. Life comes from the scrubbed signature, the stamps, the demo and the hover treatments.
+- Hero signature: inked 1.9s into the intro, after the fields type in, so the first frame works as a poster. It used to scrub with scroll behind a pinned hero; the third critic pass showed the payoff only appeared after scrolling (revised 2026-12-07).
+- At rest: the page is still on purpose. The product's promise is that nothing moves until you act, so there is no idle animation. Life comes from the hero signature, the stamps, the demo and the hover treatments.
 - Reduced motion: no smooth scroll, signature shown drawn, stamps shown placed, no wipes.
 
 ## Genericness test

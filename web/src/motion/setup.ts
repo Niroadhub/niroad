@@ -1,55 +1,30 @@
-// Global motion. Scroll progress maps to how much of the hero signature is inked; once it is
-// finished the stamp thumps down once. Desktop pins the hero so signing starts from zero.
+// Global motion. The hero signature inks itself once the draft fields have typed in, so the
+// first frame already shows the whole idea; the stamp thumps down when the ink is dry.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { onPage, prefersReducedMotion } from '../engine';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function heroSignature() {
-  const hero = document.querySelector<HTMLElement>('[data-hero]');
+function heroSignature(intro: gsap.core.Timeline) {
   const sig = document.getElementById('hero-sig');
   const stamp = document.getElementById('hero-stamp');
-  if (!hero || !sig || !stamp || prefersReducedMotion()) return;
+  if (!sig || !stamp || prefersReducedMotion()) return;
 
   const paths = sig.querySelectorAll('path');
-  const sheet = stamp.closest<HTMLElement>('.sheet');
   gsap.set(paths, { strokeDasharray: 1, strokeDashoffset: 1 });
-  const thump = stampThump(stamp, sheet);
+  const thump = stampThump(stamp, stamp.closest<HTMLElement>('.sheet'));
+  const sign = gsap.timeline({ paused: true })
+    .to(paths[0], { strokeDashoffset: 0, duration: 1.15, ease: 'power1.inOut' })
+    .to(paths[1], { strokeDashoffset: 0, duration: 0.3, ease: 'power2.out' })
+    .add(() => { thump.play(); }, '+=0.15');
 
-  const tl = gsap.timeline({ defaults: { ease: 'none' } })
-    .to(paths[0], { strokeDashoffset: 0, duration: 0.8 })
-    .to(paths[1], { strokeDashoffset: 0, duration: 0.2 });
-  const onUpdate = (self: ScrollTrigger) => {
-    if (self.progress > 0.97 && thump.progress() === 0) thump.play();
-    else if (self.progress < 0.9 && thump.progress() > 0) thump.pause(0);
-  };
-
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 1024px) and (min-height: 640px)', () => {
-    ScrollTrigger.create({
-      animation: tl,
-      trigger: hero,
-      start: 'top top',
-      end: '+=75%',
-      pin: true,
-      scrub: 0.6,
-      invalidateOnRefresh: true,
-      onUpdate,
-    });
-  });
-  mm.add('(max-width: 1023.98px), (max-height: 639.98px)', () => {
-    ScrollTrigger.create({
-      animation: tl,
-      trigger: sig,
-      start: 'top 88%',
-      end: 'top 45%',
-      scrub: 0.6,
-      invalidateOnRefresh: true,
-      onUpdate,
-    });
-  });
-  return () => mm.revert();
+  // On a wide screen the sheet is in the first frame; on a phone it waits until it is seen.
+  if (matchMedia('(min-width: 1024px) and (min-height: 640px)').matches) {
+    intro.add(() => { sign.play(); }, 1.9);
+  } else {
+    ScrollTrigger.create({ trigger: sig, start: 'top 85%', once: true, onEnter: () => { sign.play(); } });
+  }
 }
 
 // A rubber stamp: comes down fast from above, lands, and jolts the sheet it hits.
@@ -70,6 +45,6 @@ function scrollStamps() {
 }
 
 export function setupMotion() {
-  onPage(() => heroSignature());
+  onPage(({ intro }) => heroSignature(intro));
   onPage(() => scrollStamps());
 }
