@@ -1,4 +1,4 @@
-import type { EIP1193Provider } from 'viem';
+import { connectWallet, onWallet, walletState } from './wallet';
 import { networks } from '../data/site';
 import { access, clearHistory, emptyRules, getHistory, getRules, parseAddresses, setRules, validMaxEth, type Access } from './desk';
 
@@ -125,22 +125,32 @@ export function mountDesk() {
   });
 
   on($('[data-access-connect]'), 'click', async () => {
-    const provider = (window as { ethereum?: EIP1193Provider }).ethereum;
-    if (!provider) {
-      $('[data-access-text]').textContent = 'No wallet found in this browser. Open the desk in a browser with a wallet extension.';
-      return;
-    }
     try {
-      const [addr] = (await provider.request({ method: 'eth_requestAccounts' })) as `0x${string}`[];
-      $('[data-access-text]').textContent = 'Reading your balance…';
-      showAccess(await access(addr));
+      const r = await connectWallet();
+      if (r === 'none') {
+        $('[data-access-text]').textContent = 'No wallet found in this browser. Open the desk in a browser with a wallet extension.';
+        return;
+      }
+      if (r === 'choose') {
+        document.querySelector<HTMLButtonElement>('[data-wallet-btn]')?.click();
+        $('[data-access-text]').textContent = 'Pick your wallet in the panel at the top of the page.';
+      }
     } catch {
       $('[data-access-text]').textContent = 'The wallet did not connect.';
     }
   });
 
+  // Uses the wallet connected in the header, and checks again when it changes.
+  let checked = '';
+  off.push(onWallet(async (w) => {
+    if (!w.address || w.address === checked) return;
+    checked = w.address;
+    $('[data-access-text]').textContent = 'Reading your balance…';
+    showAccess(await access(w.address));
+  }));
+
   fill();
   renderHistory();
-  access().then(showAccess);
+  if (!walletState().address) access().then(showAccess);
   return () => off.forEach((f) => f());
 }

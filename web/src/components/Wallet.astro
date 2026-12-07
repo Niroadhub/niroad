@@ -1,0 +1,89 @@
+---
+import { site, token } from '../data/site';
+---
+<div class="wallet" data-wallet>
+  <button type="button" class="wallet__btn" data-wallet-btn aria-expanded="false" aria-controls="wallet-panel">
+    <span data-wallet-label>Connect<span class="wallet__more"> wallet</span></span>
+  </button>
+  <div class="wallet__panel" id="wallet-panel" data-wallet-panel role="dialog" aria-label="Wallet" hidden>
+    <div data-wallet-choose hidden>
+      <p class="wallet__title">Choose a wallet</p>
+      <ul class="wallet__list" data-wallet-list></ul>
+    </div>
+    <div data-wallet-none hidden>
+      <p class="wallet__title">No wallet found</p>
+      <p class="label">Install a wallet extension such as MetaMask or Rabby, or open this site in your wallet app's browser.</p>
+    </div>
+    <div data-wallet-on hidden>
+      <p class="wallet__title" data-wallet-name>Connected</p>
+      <dl class="wallet__rows">
+        <div><dt>Address</dt><dd class="mono" data-wallet-addr></dd></div>
+        <div><dt>Network</dt><dd data-wallet-net></dd></div>
+        <div><dt>Balance</dt><dd class="mono" data-wallet-eth>…</dd></div>
+        <div><dt>{site.ticker}</dt><dd class="mono" data-wallet-token>{token.contract ? '…' : 'Not launched yet'}</dd></div>
+      </dl>
+      <div class="wallet__actions">
+        <button type="button" class="wallet__act" data-wallet-switch hidden>Switch to Robinhood Chain</button>
+        <button type="button" class="wallet__act" data-wallet-copy>Copy address</button>
+        <a class="wallet__act" data-wallet-explorer href="#" target="_blank" rel="noopener">View on explorer</a>
+        <button type="button" class="wallet__act" data-wallet-off>Disconnect</button>
+      </div>
+    </div>
+    <p class="wallet__note">Niroad only sees your address. Nothing moves until you sign a draft in your own wallet.</p>
+    <p class="label wallet__status" data-wallet-status role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<style>
+  .wallet { position: relative; flex: none; }
+  .wallet__btn {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0.45rem 0.9rem;
+    border: 1.5px solid var(--c-fg); border-radius: var(--radius); background: transparent; color: var(--c-fg);
+    font: 560 var(--t-s)/1.2 var(--f-body); cursor: pointer; white-space: nowrap;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .wallet__btn:hover, .wallet__btn[aria-expanded='true'] { background: var(--c-fg); color: var(--c-paper); }
+  .wallet__btn:active { transform: translateY(1px); }
+  .wallet__btn[data-state='on'] { font-family: var(--f-mono); font-weight: 400; letter-spacing: -0.01em; }
+  .wallet__btn[data-state='wrong'] { border-color: var(--c-void); color: var(--c-void); }
+  .wallet__btn[data-state='wrong']:hover, .wallet__btn[data-state='wrong'][aria-expanded='true'] { background: var(--c-void); color: var(--c-paper); }
+  @media (max-width: 479px) { .wallet__more { display: none; } }
+
+  .wallet__panel {
+    position: absolute; right: 0; top: calc(100% + 0.6rem); z-index: 5;
+    width: min(22rem, calc(100vw - 2 * var(--gutter)));
+    background: var(--c-paper); border: 1px solid var(--c-line);
+    box-shadow: 0 24px 50px -24px rgb(22 33 58 / 0.4);
+    padding: 1.1rem 1.2rem 1rem; display: grid; gap: 0.85rem;
+  }
+  .wallet__title { font-family: var(--f-display); font-size: 1.35rem; line-height: 1.1; padding-bottom: 0.6rem; border-bottom: 1.5px solid var(--c-fg); }
+  .wallet__list { list-style: none; padding: 0; display: grid; gap: 0.4rem; margin-top: 0.75rem; }
+  .wallet__list :global(button) {
+    width: 100%; display: flex; align-items: center; gap: 0.75rem; min-height: 48px; padding: 0.5rem 0.75rem;
+    border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-bg); color: var(--c-fg);
+    font: 500 var(--t-s)/1.2 var(--f-body); cursor: pointer; text-align: left;
+  }
+  .wallet__list :global(button:hover) { border-color: var(--c-fg); }
+  .wallet__list :global(img) { width: 28px; height: 28px; }
+  .wallet__rows { display: grid; margin-top: 0.25rem; }
+  .wallet__rows div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--c-line); }
+  .wallet__rows dt { font-size: var(--t-xs); color: var(--c-muted); }
+  .wallet__rows dd { font-size: var(--t-s); overflow-wrap: anywhere; }
+  .wallet__rows dd[data-state='wrong'] { color: var(--c-void); }
+  .wallet__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.85rem; }
+  .wallet__act {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0.4rem 0.75rem;
+    border: 1px solid var(--c-line-strong); border-radius: var(--radius); background: transparent; color: var(--c-fg);
+    font: 500 var(--t-xs)/1.2 var(--f-body); cursor: pointer; text-decoration: none;
+  }
+  .wallet__act:hover { border-color: var(--c-fg); background: var(--c-bg); }
+  .wallet__act[data-wallet-switch] { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+  .wallet__note { font-size: var(--t-xs); color: var(--c-muted); line-height: 1.4; }
+  .wallet__status:empty { display: none; }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  import { mountWallet } from '../lib/walletui';
+  onPage(() => mountWallet());
+</script>

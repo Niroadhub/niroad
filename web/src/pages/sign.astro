@@ -95,6 +95,15 @@ import '../styles/sheet.css';
             <button type="button" class="btn" data-discard>Discard draft</button>
           </div>
           <p class="signstatus" role="status" data-status></p>
+          <div class="nowallet" data-nowallet hidden>
+            <p>This browser has no wallet. Open the draft in your wallet app's browser:</p>
+            <div class="nowallet__links">
+              <a class="btn" data-open="metamask" href="#" rel="noopener">MetaMask</a>
+              <a class="btn" data-open="coinbase" href="#" rel="noopener">Coinbase Wallet</a>
+              <button type="button" class="btn" data-copy-link>Copy link</button>
+            </div>
+            <p class="label">Opening a wallet copies the link too. If the wallet opens without the draft, or you use another wallet, paste the link into the box on its sign page.</p>
+          </div>
         </section>
       </article>
     </div>
@@ -148,6 +157,8 @@ import '../styles/sheet.css';
   .signactions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
   .signstatus { font-size: var(--t-s); min-height: 1.5em; overflow-wrap: anywhere; }
   .signstatus[data-tone='warn'] { color: var(--c-void); font-weight: 560; }
+  .nowallet { display: grid; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--c-line); }
+  .nowallet__links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
   @media (max-width: 1023.98px) {
     .signpage__intro, .signpage__main { grid-column: 1 / -1; }

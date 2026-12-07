@@ -54,27 +54,27 @@ export const contracts = [
 ];
 
 export const lastCheck = {
-  block: '132199516',
-  at: '2026-12-07T10:56:48Z',
+  block: '132319146',
+  at: '2026-12-07T14:24:49Z',
   runs: [
     {
       title: 'Swap 0.001 ETH for PONS',
       detail: 'Uniswap v3, 0.3% pool',
-      block: '132199516',
+      block: '132319146',
       rows: [
-        ['Quote', '15.068887 PONS'],
-        ['Router returned', '15.068887 PONS'],
-        ['Minimum in the draft', '14.918198 PONS'],
+        ['Quote', '14.939877 PONS'],
+        ['Router returned', '14.939877 PONS'],
+        ['Minimum in the draft', '14.790478 PONS'],
       ],
     },
     {
       title: 'Buy 0.0005 ETH of a graduated Pons token',
       detail: 'HARMONIC, in its Uniswap v4 pool with the Pons hook. Quote and buy ran in the same simulated block.',
-      block: '132199516',
+      block: '132319146',
       rows: [
-        ['Quote', '1,212.855507 HARMONIC'],
-        ['Pool paid', '1,212.855507 HARMONIC'],
-        ['Minimum in the draft', '1,200.726952 HARMONIC'],
+        ['Quote', '1,360.036935 HARMONIC'],
+        ['Pool paid', '1,360.036935 HARMONIC'],
+        ['Minimum in the draft', '1,346.436565 HARMONIC'],
       ],
     },
     {

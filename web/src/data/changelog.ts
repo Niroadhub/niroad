@@ -5,6 +5,32 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Connect a wallet from any page',
+    items: [
+      'A Connect wallet button sits in the header. It shows your address, the network, your ETH and, once the token is live, your $NIROAD.',
+      'It finds every wallet extension in the browser and lets you pick one, offers to switch to Robinhood Chain, and reconnects on your next visit without a prompt.',
+      'The sign page and the desk use the same connection. A draft opened while a wallet is connected is checked from your address straight away.',
+      'Disconnect forgets the wallet in this browser. Niroad only ever sees the address; every transaction is still signed in your wallet.',
+      'On a phone browser with no wallet, the sign page offers to open the draft in MetaMask or Coinbase Wallet, and copies the link for any other wallet.',
+      'On phones the menu sits on its own row under the name and the wallet button.',
+      'The receipts page shows a fresh mainnet check, at block 132319146.',
+    ],
+  },
+  {
+    commit: '99e24fd',
+    date: '2026-12-07',
+    time: '21:23',
+    title: 'Ready for phones',
+    items: [
+      'Long addresses in the sign page checks wrap instead of running off the screen.',
+      'Network fees read as plain decimals, not as 9.4e-7.',
+      'The home page names swaps and Pons buys, not only transfers.',
+    ],
+  },
+  {
+    commit: 'd19a48a',
+    date: '2026-12-07',
+    time: '21:06',
     title: 'The Niroad logo',
     items: [
       'The Niroad mark now sits beside the name in the header, and it is the browser tab icon and the home screen icon.',

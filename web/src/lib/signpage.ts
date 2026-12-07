@@ -1,13 +1,10 @@
 import { gsap } from 'gsap';
-import { createWalletClient, custom, formatEther, numberToHex, parseEther, type EIP1193Provider } from 'viem';
+import { createWalletClient, custom, formatEther, parseEther } from 'viem';
 import { decodeDraft, encodeDraft, payloadFrom, type Draft } from './draft';
-import { analyze, chainFor, clientFor, networkFor, offlineReading, rpcUrls, type Check, type Reading } from './analyze';
+import { analyze, chainFor, clientFor, networkFor, offlineReading, type Check, type Reading } from './analyze';
 import { prefersReducedMotion } from '../engine';
 import { draftKey, record, ruleChecks } from './desk';
-
-declare global {
-  interface Window { ethereum?: EIP1193Provider }
-}
+import { connectWallet, ensureChain, onWallet, walletProvider, walletState } from './wallet';
 
 type View = 'empty' | 'error' | 'draft';
 
@@ -29,6 +26,7 @@ export function mountSignPage() {
   const btnDiscard = $<HTMLButtonElement>('[data-discard]');
   const stamp = $('[data-stamp]');
   const sig = $('#draft-sig');
+  const noWallet = $('[data-nowallet]');
 
   let draft: Draft | null = null;
   let key = '';
@@ -77,6 +75,7 @@ export function mountSignPage() {
     btnSign.disabled = !ok;
     btnConnect.disabled = closed;
     btnDiscard.disabled = closed;
+    if (account || closed) noWallet.hidden = true;
   }
 
   function fail(message: string) {
@@ -101,6 +100,7 @@ export function mountSignPage() {
     stamp.textContent = 'Countersigned';
     gsap.set(sig.querySelectorAll('path'), { strokeDasharray: 1, strokeDashoffset: 1 });
     signerEl.textContent = 'Not connected';
+    noWallet.hidden = true;
     say('');
 
     field('network').textContent = `${net.name} (${net.id})`;
@@ -116,6 +116,8 @@ export function mountSignPage() {
     renderReading(offlineReading(draft));
     show('draft');
     renderReading(await analyze(draft));
+    const connected = walletState().address;
+    if (connected) await useAccount(connected);
     if (reading) record({ key, action: reading.action, to: draft.to, chainId: draft.chainId, status: 'opened' });
   }
 
@@ -133,27 +135,6 @@ export function mountSignPage() {
   function setHash(payload: string) {
     history.replaceState(history.state, '', `${location.pathname}#d=${payload}`);
     route();
-  }
-
-  async function ensureChain(provider: EIP1193Provider, chainId: number) {
-    const current = await provider.request({ method: 'eth_chainId' });
-    if (Number(current) === chainId) return;
-    const net = networkFor(chainId)!;
-    try {
-      await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: numberToHex(chainId) }] });
-    } catch (err: any) {
-      if (err?.code !== 4902) throw err;
-      await provider.request({
-        method: 'wallet_addEthereumChain',
-        params: [{
-          chainId: numberToHex(chainId),
-          chainName: net.name,
-          nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-          rpcUrls: rpcUrls(chainId),
-          blockExplorerUrls: [net.explorer],
-        }],
-      });
-    }
   }
 
   function walletError(err: any, fallback: string) {
@@ -214,24 +195,64 @@ export function mountSignPage() {
     input.focus();
   });
 
+  // Reads the draft again from the signer's address: the simulation and the agent's intended sender both need it.
+  async function useAccount(addr: `0x${string}`) {
+    if (!draft || closed) return;
+    const d = draft;
+    account = addr;
+    signerEl.textContent = `Signing as ${addr}`;
+    say('Connected. Checking the draft from your address…');
+    renderChecks([{ state: 'pending', text: 'Simulating from your wallet…' }]);
+    renderReading(await analyze(d, addr));
+    if (draft !== d) return;
+    say(reading?.canSign ? 'Read the checks above, then sign in your wallet.' : 'This draft cannot be signed.', reading?.canSign ? 'info' : 'warn');
+    syncButtons();
+  }
+
+  // Phones open agent links in a plain browser; wallet apps only inject inside their own browser.
+  function showNoWallet() {
+    const url = location.href;
+    const links: Record<string, string> = {
+      metamask: `https://metamask.app.link/dapp/${url.replace(/^https?:\/\//, '')}`,
+      coinbase: `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(url)}`,
+    };
+    noWallet.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) => { a.href = links[a.dataset.open!]; });
+    noWallet.hidden = false;
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  noWallet.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) => on(a, 'click', () => { copyLink(); }));
+  on($('[data-copy-link]'), 'click', async () => {
+    say(await copyLink() ? 'Link copied. Paste it into your wallet app’s browser.' : 'Copy the address bar to open this draft in your wallet app.', 'info');
+  });
+
   on(btnConnect, 'click', async () => {
     if (!draft) return;
-    const provider = window.ethereum;
-    if (!provider) {
-      say('No wallet found in this browser. Open this link in a browser with a wallet extension, or in your wallet app’s built-in browser.', 'warn');
-      return;
-    }
     try {
       btnConnect.disabled = true;
       say('Waiting for your wallet…');
-      const [addr] = (await provider.request({ method: 'eth_requestAccounts' })) as `0x${string}`[];
-      await ensureChain(provider, draft.chainId);
-      account = addr;
-      signerEl.textContent = `Signing as ${addr}`;
-      say('Connected. Checking the draft from your address…');
-      renderChecks([{ state: 'pending', text: 'Simulating from your wallet…' }]);
-      renderReading(await analyze(draft, addr));
-      say(reading?.canSign ? 'Read the checks above, then sign in your wallet.' : 'This draft cannot be signed.', reading?.canSign ? 'info' : 'warn');
+      const r = await connectWallet();
+      if (r === 'none') {
+        say('No wallet found in this browser.', 'warn');
+        showNoWallet();
+        return;
+      }
+      if (r === 'choose') {
+        document.querySelector<HTMLButtonElement>('[data-wallet-btn]')?.click();
+        say('Pick your wallet in the panel at the top of the page.');
+        return;
+      }
+      await ensureChain(draft.chainId);
+      if (account !== walletState().address) await useAccount(walletState().address!);
+      else say(reading?.canSign ? 'Read the checks above, then sign in your wallet.' : 'This draft cannot be signed.', reading?.canSign ? 'info' : 'warn');
     } catch (err) {
       say(walletError(err, 'The wallet did not connect.'), 'warn');
     } finally {
@@ -239,14 +260,28 @@ export function mountSignPage() {
     }
   });
 
+  // The header's wallet button and this page share one connection.
+  off.push(onWallet((w) => {
+    if (!draft || closed) return;
+    if (w.address && w.address !== account) useAccount(w.address);
+    else if (!w.address && account) {
+      account = null;
+      signerEl.textContent = 'Not connected';
+      say('');
+      syncButtons();
+    }
+  }));
+
   on(btnSign, 'click', async () => {
-    if (!draft || !account || !window.ethereum) return;
+    const provider = walletProvider();
+    if (!draft || !account || !provider) return;
     const chain = chainFor(draft.chainId)!;
     const net = networkFor(draft.chainId)!;
     try {
       btnSign.disabled = true;
+      await ensureChain(draft.chainId);
       say('Approve the transaction in your wallet…');
-      const wallet = createWalletClient({ account, chain, transport: custom(window.ethereum) });
+      const wallet = createWalletClient({ account, chain, transport: custom(provider) });
       const hash = await wallet.sendTransaction({
         account,
         chain,
