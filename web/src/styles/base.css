@@ -11,6 +11,8 @@ html {
 body {
   min-height: 100dvh;
   font-family: var(--f-body);
+  /* Host turns "0x" into "0×" through contextual alternates; addresses must read literally. */
+  font-feature-settings: "calt" 0;
   font-size: var(--t-body);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -85,6 +87,9 @@ html.lenis, html.lenis body { height: auto; }
 @media (max-width: 767px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 [hidden] { display: none !important; }
+
+/* Stamps land from above at 2.4x; their flight path must never widen the page. */
+main { overflow-x: clip; }
 
 .mono { font-family: var(--f-mono); letter-spacing: -0.01em; }
 .label { font-size: var(--t-xs); color: var(--c-muted); line-height: 1.35; }

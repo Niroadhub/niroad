@@ -1,6 +1,8 @@
 # Cosign: design direction
 
-Reading this as: a developer-tool product site plus a transaction-signing app, for people who run AI agents and trade on Robinhood Chain, in a countersignature-form language, dial ENERGY 2 / RHYTHM 3 / MOTION 2.
+Reading this as: a developer-tool product site plus a transaction-signing app, for people who run AI agents and trade on Robinhood Chain, in a countersignature-form language, dial ENERGY 3 / RHYTHM 3 / MOTION 3.
+
+Revision, 2026-12-07: the owner found the first build too quiet for the Robinhood Chain memecoin crowd. Raised ENERGY and MOTION from 2 to 3: a hands-on demo where visitors sign with their own mouse or finger, stamps that thump, one dark carbon-paper band, and a token record sheet. The paper concept is unchanged.
 
 ## Brief
 
@@ -82,8 +84,10 @@ Shadow: one elevation only, on the paper sheets (they sit on the ground like rea
 - One easing family from the engine (`expo.out`, `expo.inOut`). Small UI at 0.35s, sheets at 0.9 to 1.2s.
 - Reveals: pen-stroke wipe (clip-path from the right edge to zero), not fade-up.
 - Hover, primary targets: an ink underline draws left to right; buttons flood with ink from the left. Utility links (legal, social) change color only.
-- Page transition: the next sheet slides up over the current one, like turning to a new form in a pad.
-- At rest: the page is still on purpose. The product's promise is that nothing moves until you act, so there is no idle animation. Life comes from the scrubbed signature and the hover treatments.
+- Page transition: the next sheet slides up over the current one, like turning to a new form in a pad. The sheet carries the destination's form title.
+- Stamps: a rubber stamp comes down at 2.4x, lands in 0.3s with `power4.in`, and jolts the sheet it hits. Used for Countersigned, Void, Pending and Live.
+- Demo: the visitor's own pointer is the pen. A canvas records the stroke, and "Sign for me" draws the house signature for keyboard users.
+- At rest: the page is still on purpose. The product's promise is that nothing moves until you act, so there is no idle animation. Life comes from the scrubbed signature, the stamps, the demo and the hover treatments.
 - Reduced motion: no smooth scroll, signature shown drawn, stamps shown placed, no wipes.
 
 ## Genericness test

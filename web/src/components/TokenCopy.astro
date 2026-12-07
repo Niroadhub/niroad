@@ -1,0 +1,42 @@
+---
+interface Props { value: string }
+const { value } = Astro.props;
+---
+<button type="button" class="tokencopy" data-token-copy={value}>Copy address</button>
+<span class="sr-only" role="status" data-token-copy-status></span>
+
+<style>
+  .tokencopy {
+    min-height: 44px;
+    padding: 0 0.8rem;
+    border: 1px solid var(--c-fg);
+    border-radius: var(--radius);
+    font-size: var(--t-xs);
+    font-weight: 560;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .tokencopy:hover { background: var(--c-fg); color: var(--c-paper); }
+  .tokencopy:active { transform: translateY(1px); }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  onPage(() => {
+    const btn = document.querySelector<HTMLButtonElement>('[data-token-copy]');
+    if (!btn) return;
+    const status = document.querySelector('[data-token-copy-status]');
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.tokenCopy!);
+        btn.textContent = 'Copied';
+        if (status) status.textContent = 'Contract address copied.';
+      } catch {
+        btn.textContent = 'Select and copy';
+        if (status) status.textContent = 'The browser blocked the clipboard. Select the address and copy it.';
+      }
+      setTimeout(() => { btn.textContent = 'Copy address'; }, 2200);
+    };
+    btn.addEventListener('click', copy);
+    return () => btn.removeEventListener('click', copy);
+  });
+</script>

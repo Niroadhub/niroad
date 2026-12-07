@@ -1,8 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import ExampleSheet from '../components/ExampleSheet.astro';
+import TryDemo from '../components/TryDemo.astro';
+import TokenCopy from '../components/TokenCopy.astro';
 import CopyBlock from '../components/CopyBlock.astro';
-import { site, tools, clauses, token, installConfig } from '../data/site';
+import { site, tools, clauses, token, installConfig, networks } from '../data/site';
+const live = Boolean(token.contract);
+const chartUrl = token.contract ? `${networks[4663].explorer}/token/${token.contract}` : null;
 import '../styles/sheet.css';
 ---
 <Base>
@@ -15,8 +19,8 @@ import '../styles/sheet.css';
           transfer or a contract call. Only you can send it, from your own wallet, after reading it in plain words.
         </p>
         <div class="hero__actions" data-reveal="fade" data-intro data-delay="0.45">
-          <a class="btn btn--sign" href="#install">Install the MCP server</a>
-          <a class="btn" href="/sign">Open a draft</a>
+          <a class="btn btn--sign" href="#try">Try it, no wallet needed</a>
+          <a class="btn" href="#install">Install the MCP server</a>
         </div>
       </div>
       <div class="hero__sheet">
@@ -25,12 +29,16 @@ import '../styles/sheet.css';
     </div>
   </section>
 
-  <section class="statement wrap" aria-label="Why Cosign exists">
+  <TryDemo />
+
+  <section class="statement" aria-label="Why Cosign exists">
+    <div class="wrap">
     <p class="statement__text" data-split="lines">
       Stock tokens on Robinhood Chain trade around the clock, and agents are starting to trade them.
       Handing an agent your private key is the fastest way to lose a wallet. With Cosign, the agent
       writes the transaction and your wallet stays the only thing that can send it.
     </p>
+    </div>
   </section>
 
   <section class="tools wrap" aria-labelledby="tools-title">
@@ -95,17 +103,45 @@ import '../styles/sheet.css';
     </ol>
   </section>
 
-  <section class="token wrap grid" aria-labelledby="token-title">
-    <h2 id="token-title" class="token__title" data-split="lines">{site.ticker}</h2>
-    <div class="token__body">
-      <dl class="token__facts">
-        <div><dt>Status</dt><dd>Not launched yet</dd></div>
-        <div><dt>Launchpad</dt><dd><a class="inline" href={token.launchpadUrl} rel="noopener" target="_blank">{token.launchpad}</a>, on Robinhood Chain</dd></div>
-        {token.contract && <div><dt>Contract</dt><dd class="mono">{token.contract}</dd></div>}
-      </dl>
-      <p>Cosign stays free to use, with or without the token. If holder perks come, they will be listed here before they go live.</p>
-      <p class="label">{site.ticker} is a memecoin. It gives you no share of anything and it can go to zero.</p>
+  <section class="token wrap grid" id="token" aria-labelledby="token-title">
+    <div class="token__intro">
+      <h2 id="token-title" class="token__title" data-split="lines">{site.ticker}</h2>
+      <p class="token__lead">The memecoin for people who think agents should draft and humans should sign. Cosign stays free to use, with or without it.</p>
+      <div class="token__actions">
+        {token.ponsUrl
+          ? <a class="btn btn--sign" href={token.ponsUrl} rel="noopener" target="_blank">Buy on Pons</a>
+          : <button type="button" class="btn btn--sign" disabled>Buy on Pons, opens at launch</button>}
+        {chartUrl
+          ? <a class="btn" href={chartUrl} rel="noopener" target="_blank">Token on the explorer</a>
+          : <a class="btn" href={token.launchpadUrl} rel="noopener" target="_blank">What is Pons</a>}
+      </div>
     </div>
+
+    <article class="sheet token__sheet" aria-labelledby="token-form-title">
+      <header class="sheet__head">
+        <h3 class="sheet__kind" id="token-form-title">Token record</h3>
+        <p class="label">Filled in on launch day, not before.</p>
+      </header>
+      <dl class="fields">
+        <div class="field"><dt>Ticker</dt><dd class="mono">{site.ticker}</dd></div>
+        <div class="field field--r"><dt>Status</dt><dd>{live ? 'Live' : 'Not launched'}</dd></div>
+        <div class="field"><dt>Chain</dt><dd class="mono">Robinhood Chain</dd></div>
+        <div class="field field--r"><dt>Launchpad</dt><dd><a class="inline" href={token.launchpadUrl} rel="noopener" target="_blank">{token.launchpad}</a></dd></div>
+        <div class="field field--wide">
+          <dt>Contract</dt>
+          {token.contract
+            ? <dd class="token__contract"><span class="mono">{token.contract}</span><TokenCopy value={token.contract} /></dd>
+            : <dd class="token__blank"><span class="sr-only">Not filled in yet</span></dd>}
+        </div>
+        <div class="field"><dt>Creator fee</dt>{token.creatorFee ? <dd class="mono">{token.creatorFee}</dd> : <dd class="token__blank"><span class="sr-only">Not filled in yet</span></dd>}</div>
+        <div class="field field--r"><dt>Holder perks</dt><dd>None promised</dd></div>
+      </dl>
+      <div class="sigline token__sigline">
+        <span class="sigline__x" aria-hidden="true">×</span>
+        <p class={`stamp ${live ? '' : 'stamp--pending'}`} data-thump>{live ? 'Live' : 'Pending'}</p>
+      </div>
+      <p class="label">{site.ticker} is a memecoin. It gives you no share of anything and it can go to zero. Nothing here is financial advice.</p>
+    </article>
   </section>
 </Base>
 
@@ -127,15 +163,32 @@ import '../styles/sheet.css';
   }
   .hero__lead { max-width: 36ch; font-size: var(--t-m); line-height: 1.45; color: var(--c-fg); }
   .hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  .hero__sheet { grid-column: 7 / span 6; }
+  .hero__sheet { grid-column: 7 / span 6; position: relative; isolation: isolate; }
+  /* A pad of drafts under the top sheet: the agent keeps writing, you keep signing. */
+  .hero__sheet::before, .hero__sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--c-paper);
+    box-shadow: var(--sheet-shadow);
+  }
+  .hero__sheet::before { transform: rotate(-2.2deg) translate(-10px, 10px); opacity: 0.75; }
+  .hero__sheet::after { transform: rotate(1.6deg) translate(8px, 16px); opacity: 0.5; }
 
-  .statement { padding-block: clamp(6rem, 4rem + 8vw, 12rem); }
+  /* The one dark band: carbon paper. The argument sits on the copy sheet, not the form. */
+  .statement {
+    padding-block: clamp(6rem, 4rem + 8vw, 12rem);
+    margin-bottom: clamp(5rem, 3rem + 6vw, 9rem);
+    background: var(--c-fg);
+    color: var(--c-paper);
+  }
   .statement__text {
     font-family: var(--f-display);
-    font-size: var(--t-l);
-    line-height: 1.18;
-    letter-spacing: -0.02em;
-    max-width: 30ch;
+    font-size: clamp(1.9rem, 1.2rem + 2.8vw, 4rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    max-width: 26ch;
     margin-left: calc((100% - var(--gutter) * 11) / 12 + var(--gutter));
   }
 
@@ -187,19 +240,24 @@ import '../styles/sheet.css';
   .clause__title { font-family: var(--f-display); font-size: var(--t-m); line-height: 1.2; letter-spacing: -0.01em; }
   .clause__text { color: var(--c-muted); max-width: 50ch; }
 
-  .token { align-items: start; row-gap: 1.5rem; }
+  .token { align-items: start; row-gap: 2.5rem; }
+  .token__intro { grid-column: 1 / span 5; display: grid; gap: 1.5rem; }
   .token__title {
-    grid-column: 1 / span 6;
     font-family: var(--f-display);
-    font-size: var(--t-xl);
-    line-height: 0.95;
-    letter-spacing: -0.035em;
-    margin-left: -0.04em;
+    font-size: var(--t-mega);
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    margin-left: -0.05em;
   }
-  .token__body { grid-column: 7 / span 5; display: grid; gap: 1.25rem; padding-top: 0.75rem; }
-  .token__facts { display: grid; border-top: 1px solid var(--c-line); }
-  .token__facts div { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--c-line); }
-  .token__facts dt { font-size: var(--t-xs); color: var(--c-muted); padding-top: 0.2rem; }
+  .token__lead { font-size: var(--t-m); line-height: 1.45; max-width: 32ch; }
+  .token__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .token__sheet { grid-column: 7 / span 6; transform: rotate(0.6deg); }
+  .token__blank { min-height: 1.6em; display: flex; align-items: flex-end; }
+  .token__blank::after { content: ''; display: block; width: 100%; border-bottom: 1px dashed var(--c-line-strong); }
+  .token__contract { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+  .token__sigline { height: 4.5rem; }
+  .token__sigline .stamp { right: 0.5rem; top: 0.25rem; }
+  .stamp--pending { color: var(--c-muted); }
 
   @media (max-width: 1023.98px) {
     .hero__copy, .hero__sheet { grid-column: 1 / -1; }
@@ -207,7 +265,8 @@ import '../styles/sheet.css';
     .hero__lead { max-width: 46ch; }
     .install__copy, .install__code { grid-column: 1 / -1; }
     .install__code { margin-top: 0; }
-    .token__title, .token__body { grid-column: 1 / -1; }
+    .token__intro, .token__sheet { grid-column: 1 / -1; }
+    .token__sheet { transform: none; }
   }
   @media (max-width: 767px) {
     .statement__text { margin-left: 0; }

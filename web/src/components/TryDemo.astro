@@ -1,0 +1,193 @@
+---
+const examples = [
+  { label: 'Send 25 USDG to', addr: '0x7a0c…d41e', ask: 'Send 25 USDG to 0x7a0c4be19d2f6c35e8a1b7d0f43c9e21a5b8d41e' },
+  { label: 'Pay my sister 0.05 ETH', ask: 'Send 0.05 ETH to my sister' },
+  { label: 'Approve unlimited USDG', ask: 'Approve unlimited USDG for the router' },
+  { label: 'Send 2 ETH to', addr: '0x7a0c…d41e', ask: 'Send 2 ETH to 0x7a0c4be19d2f6c35e8a1b7d0f43c9e21a5b8d41e' },
+];
+---
+<section class="demo" id="try" aria-labelledby="demo-title" data-demo>
+  <div class="wrap">
+    <header class="demo__head">
+      <p class="demo__eyebrow mono">Demo. Runs in this tab. No wallet, nothing sent.</p>
+      <h2 id="demo-title" class="demo__title" data-split="lines">Ask. Read. Sign.</h2>
+      <p class="demo__intro">
+        Ask the demo agent for a transaction. It drafts, Cosign checks the draft, and you sign it with your
+        mouse or finger. Try the 2 ETH request to see a limit refuse it.
+      </p>
+    </header>
+
+    <div class="demo__grid">
+      <div class="demo__agent">
+        <form class="demo__form" data-demo-form>
+          <label for="demo-ask" class="demo__label">What should your agent draft?</label>
+          <div class="demo__ask">
+            <input id="demo-ask" class="demo__input" type="text" autocomplete="off" spellcheck="false" placeholder="Send 10 USDG to 0x…" />
+            <button type="submit" class="btn btn--sign">Draft it</button>
+          </div>
+        </form>
+        <div class="demo__chips" role="group" aria-label="Example requests">
+          {examples.map((e) => <button type="button" class="chip" data-ask={e.ask}>{e.label}{e.addr && <> <span class="mono">{e.addr}</span></>}</button>)}
+        </div>
+        <ol class="demo__log" data-demo-log aria-live="polite" aria-label="Conversation with the demo agent"></ol>
+        <p class="label demo__limit">Demo limit: <code>COSIGN_MAX_ETH = 0.1</code></p>
+      </div>
+
+      <article class="sheet demo__sheet" data-demo-sheet data-state="empty" aria-labelledby="demo-sheet-title">
+        <header class="sheet__head">
+          <h3 class="sheet__kind" id="demo-sheet-title">Draft</h3>
+          <p class="label" data-demo-meta>Waiting for a request</p>
+        </header>
+        <section class="sheet__part" aria-label="Drafted by the demo agent">
+          <h4 class="sheet__part-title">Drafted by your agent</h4>
+          <dl class="fields">
+            <div class="field field--wide"><dt>Action</dt><dd class="big" data-d="action"></dd></div>
+            <div class="field"><dt data-d="to-label">To</dt><dd class="mono" data-d="to"></dd></div>
+            <div class="field field--r"><dt>Amount</dt><dd class="mono" data-d="amount"></dd></div>
+            <div class="field field--wide"><dt>Note from the agent</dt><dd data-d="note"></dd></div>
+          </dl>
+        </section>
+        <section class="sheet__part" aria-label="Checked by Cosign">
+          <h4 class="sheet__part-title">Checked by Cosign</h4>
+          <ul class="checks" data-demo-checks></ul>
+        </section>
+        <section class="sheet__sign" aria-label="Countersignature">
+          <p class="label">Countersign here</p>
+          <div class="sigline pad" data-pad-wrap data-ready="false">
+            <span class="sigline__x" aria-hidden="true">×</span>
+            <canvas class="pad__canvas" data-pad aria-label="Signature pad. Draw with a mouse, finger or pen, or use Sign for me."></canvas>
+            <svg class="sig pad__auto" data-demo-autosig viewBox="0 0 600 140" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+              <path pathLength="1" d="M12 96 C 34 46, 70 18, 82 52 S 62 122, 98 102 S 140 40, 152 68 S 142 112, 172 98 C 192 88, 200 62, 216 64 C 234 66, 212 108, 238 102 C 264 96, 270 52, 292 54 C 314 56, 298 104, 324 100 C 352 96, 354 60, 374 62 C 394 64, 382 100, 406 98 C 432 96, 444 72, 472 74 C 500 76, 522 88, 588 70" />
+              <path pathLength="1" d="M44 120 C 190 112, 380 122, 560 110" />
+            </svg>
+            <p class="pad__hint" data-pad-hint></p>
+            <p class="stamp" data-demo-stamp hidden>Countersigned</p>
+          </div>
+          <div class="demo__actions">
+            <button type="button" class="btn btn--sign" data-demo-sign disabled>Countersign</button>
+            <button type="button" class="btn" data-demo-auto disabled>Sign for me</button>
+            <button type="button" class="btn" data-demo-clear disabled>Clear</button>
+            <button type="button" class="btn" data-demo-void disabled>Discard</button>
+          </div>
+          <p class="demo__status" role="status" data-demo-status></p>
+          <div class="demo__after">
+            <button type="button" class="ink-link demo__reset" data-demo-reset>New request</button>
+            <a class="ink-link" href="/sign">Try the real sign page on testnet</a>
+          </div>
+        </section>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .demo {
+    padding-block: clamp(5rem, 3rem + 6vw, 9rem);
+    border-bottom: 1px solid var(--c-line);
+  }
+  .demo__head { display: grid; gap: 1rem; max-width: 46rem; margin-bottom: clamp(2rem, 1.5rem + 2vw, 3.5rem); }
+  .demo__eyebrow { font-size: var(--t-xs); color: var(--c-accent); }
+  .demo__title {
+    font-family: var(--f-display);
+    font-size: var(--t-mega);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    margin-left: -0.05em;
+  }
+  .demo__intro { font-size: var(--t-m); line-height: 1.45; max-width: 40ch; }
+
+  .demo__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--gutter);
+    align-items: start;
+  }
+  .demo__agent { display: grid; gap: 1rem; position: sticky; top: 1.5rem; }
+  .demo__label { font-weight: 560; }
+  .demo__form { display: grid; gap: 0.6rem; }
+  .demo__ask { display: flex; gap: 0.5rem; }
+  .demo__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0.7rem 0.9rem;
+    background: #fff;
+    border: 1.5px solid var(--c-line-strong);
+    border-radius: var(--radius);
+    font-family: var(--f-mono);
+    font-size: max(16px, var(--t-s));
+  }
+  .demo__input:hover { border-color: var(--c-fg); }
+  .demo__input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; border-color: var(--c-accent); }
+
+  .demo__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chip {
+    min-height: 44px;
+    padding: 0.5rem 0.8rem;
+    border: 1px dashed var(--c-line-strong);
+    border-radius: var(--radius);
+    font-size: var(--t-s);
+    background: var(--c-paper);
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+  .chip:hover { border-style: solid; border-color: var(--c-fg); transform: translateY(-2px); }
+  .chip:active { transform: translateY(0); }
+
+  .demo__log {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    max-height: 22rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .demo__log:empty { display: none; }
+  .demo__msg { display: grid; gap: 0.2rem; padding: 0.75rem 0.9rem; border-left: 2px solid var(--c-line-strong); background: rgb(247 249 247 / 0.6); }
+  .demo__msg--agent { border-left-color: var(--c-accent); }
+  .demo__by { font-size: var(--t-xs); color: var(--c-muted); }
+  .demo__link { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-accent); overflow-wrap: anywhere; }
+  .demo__limit code { font-family: var(--f-mono); }
+
+  .demo__sheet { transform-origin: 50% 100%; }
+  .demo__sheet[data-state='empty'] .fields dd::after { content: '\00a0'; }
+  .demo__sheet[data-state='empty'] .fields dd { border-bottom: 1px dashed var(--c-line); }
+
+  .pad { touch-action: none; }
+  .pad__canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; cursor: crosshair; }
+  .pad[data-ready='true'] { background: linear-gradient(to top, rgb(44 68 201 / 0.06), transparent 70%); }
+  .pad__auto { visibility: hidden; }
+  .pad__hint { position: absolute; left: 1.75rem; bottom: 1.6rem; font-size: var(--t-s); color: var(--c-muted); pointer-events: none; }
+  .pad .stamp { z-index: 2; --ring: 1; }
+  .pad .stamp::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border: 2px solid currentColor;
+    border-radius: 6px;
+    opacity: calc(1 - var(--ring));
+    transform: scale(calc(1 + var(--ring) * 0.5));
+    pointer-events: none;
+  }
+
+  .demo__sheet[data-state='done'] .demo__actions { display: none; }
+  .demo__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.5rem; }
+  .demo__status { font-size: var(--t-s); min-height: 1.5em; }
+  .demo__after { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; font-size: var(--t-s); font-weight: 560; }
+  .demo__after > * { display: inline-flex; align-items: center; min-height: 44px; background-position: 0 calc(100% - 10px); }
+
+  @media (max-width: 1023.98px) {
+    .demo__grid { grid-template-columns: 1fr; }
+    .demo__agent { position: static; }
+  }
+  @media (max-width: 520px) {
+    .demo__ask { flex-direction: column; }
+    .demo__actions .btn { flex: 1 1 calc(50% - 0.6rem); }
+  }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  import { mountDemo } from '../lib/demo';
+  onPage(() => mountDemo());
+</script>

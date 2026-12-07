@@ -36,6 +36,10 @@ export type NetworkId = keyof typeof networks;
 
 export const token = {
   contract: null as string | null,
+  // The token's own page on Pons, once it exists. The Buy button stays disabled until then.
+  ponsUrl: null as string | null,
+  // Creator fee as set in the Pons form, e.g. '1%'. Shown only when filled in.
+  creatorFee: null as string | null,
   launchpad: 'Pons',
   launchpadUrl: 'https://ponsfamily.com',
 };
