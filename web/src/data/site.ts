@@ -114,28 +114,28 @@ export const clauses = [
   },
   {
     title: 'Draft past the limits you set.',
-    text: 'With NIROAD_MAX_ETH and NIROAD_ALLOW_TO in your config, the server refuses any draft outside them.',
+    text: 'With NIROAD_MAX_ETH and NIROAD_ALLOW_TO in your config, or max_eth and allow_to in the hosted URL, the server refuses any draft outside them.',
   },
 ];
 
-// The limits a user sets. The first three live in the MCP server's config on the user's machine,
+// The limits a user sets. The first three live in the MCP server's config, or in the URL of the hosted server,
 // the last in the browser that opens the sign page.
 export const limits = [
   {
     name: 'NIROAD_MAX_ETH',
-    where: 'MCP config',
+    where: 'MCP config, or max_eth in the hosted URL',
     does: 'The most ETH any single draft may attach. The server refuses to write a draft above it.',
     note: 'Counts ETH only. Token amounts are not capped, so pair it with NIROAD_ALLOW_TO.',
   },
   {
     name: 'NIROAD_ALLOW_TO',
-    where: 'MCP config',
+    where: 'MCP config, or allow_to in the hosted URL',
     does: 'The only wallets a transfer may go to and the only contracts a draft may call.',
     note: 'For swaps and Pons buys, list the router or the Pons contract here too.',
   },
   {
     name: 'NIROAD_NETWORK',
-    where: 'MCP config',
+    where: 'MCP config, or network in the hosted URL',
     does: 'Mainnet or testnet. Set it to testnet while you try Niroad, where nothing has value.',
     note: 'Mainnet is the default.',
   },
@@ -202,3 +202,20 @@ export const sourceConfig = `{
 }`;
 
 export const installConfig = site.npmPublished ? mcpConfig : sourceConfig;
+
+// The hosted server. Limits ride in the URL because there is no env block to put them in.
+export const hostedUrl = `${site.url}/mcp?max_eth=0.1`;
+export const hostedClaudeCode = `claude mcp add --transport http niroad "${hostedUrl}"`;
+export const hostedCursor = `{
+  "mcpServers": {
+    "niroad": { "url": "${hostedUrl}" }
+  }
+}`;
+export const hostedBridge = `{
+  "mcpServers": {
+    "niroad": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "${hostedUrl}"]
+    }
+  }
+}`;

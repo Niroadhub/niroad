@@ -60,10 +60,11 @@ function normalize(d) {
 
 /** Throws a plain-language error when a draft breaks the user's policy. */
 export function checkPolicy(policy, { valueWei, counterparty }) {
+  const names = policy.names ?? { maxEth: 'NIROAD_MAX_ETH', allowTo: 'NIROAD_ALLOW_TO' };
   if (policy.maxEth && valueWei > parseEther(policy.maxEth)) {
-    throw new Error(`Refused: this sends more ETH than NIROAD_MAX_ETH (${policy.maxEth} ETH).`);
+    throw new Error(`Refused: this sends more ETH than ${names.maxEth} (${policy.maxEth} ETH).`);
   }
   if (policy.allowTo.length && !policy.allowTo.includes(counterparty.toLowerCase())) {
-    throw new Error(`Refused: ${counterparty} is not in NIROAD_ALLOW_TO.`);
+    throw new Error(`Refused: ${counterparty} is not in ${names.allowTo}.`);
   }
 }

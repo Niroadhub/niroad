@@ -2,6 +2,26 @@
 
 An MCP server that lets an AI agent draft Robinhood Chain transactions. It holds no key and signs nothing. Each draft comes back as a link to the Niroad sign page, where you read it in plain words and sign it in your own wallet.
 
+## Connect without installing
+
+The same server runs at `https://niroadsign.com/mcp`. Point your MCP client at it and there is nothing to clone:
+
+```bash
+claude mcp add --transport http niroad "https://niroadsign.com/mcp?max_eth=0.1"
+```
+
+Cursor, in `mcp.json`:
+
+```json
+{ "mcpServers": { "niroad": { "url": "https://niroadsign.com/mcp?max_eth=0.1" } } }
+```
+
+Claude Desktop and claude.ai: add a custom connector with the same URL. A client that only runs stdio servers can use `npx -y mcp-remote https://niroadsign.com/mcp?max_eth=0.1`.
+
+Settings go in the URL: `max_eth`, `allow_to` (addresses separated by commas) and `network` (`mainnet` or `testnet`). The RPC and the sign page are fixed, so a URL cannot point drafts at another site. Each IP address can make 60 requests a minute.
+
+What your agent sends to a tool passes through a Netlify Function while the draft is written. The code keeps none of it and logs only the name of each tool called; Netlify keeps its standard request logs. Run the server yourself to keep all of it on your machine. The endpoint is `src/http.js`, served by `web/netlify/functions/mcp.mjs`.
+
 ## Install
 
 Node 20 or newer.
@@ -68,6 +88,8 @@ Browsers never send the part after `#` to a server. Anyone who has the link can 
 ```bash
 npm test
 ```
+
+`test/http.test.js` sends requests straight to the hosted endpoint's handler: initialize, the tool list, limits read from the URL and enforced, bad settings and methods refused, and that only tool names are logged.
 
 The server tests run it over stdio with the MCP SDK client: tool list, ETH transfer, unlimited approval on testnet, policy refusals, reading a draft back, tampered links, and the testnet refusal of swaps and Pons buys.
 

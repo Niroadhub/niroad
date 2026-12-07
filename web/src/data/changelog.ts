@@ -5,6 +5,19 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-08',
+    title: 'Connect without installing',
+    items: [
+      'The MCP server now also runs at niroadsign.com/mcp. Point Claude Code, Cursor, Claude Desktop or any MCP client at it, with nothing to clone or install.',
+      'It is the same server with the same eight tools. It holds no key, and every draft still opens on the sign page for you to read and sign.',
+      'Limits go in the URL: max_eth, allow_to and network. A URL cannot change the RPC or the sign page.',
+      'The terms say what passes through the hosted server and what is kept: Niroad logs only which tool ran, and Netlify keeps its standard request logs.',
+      'The docs no longer list selling as not built.',
+    ],
+  },
+  {
+    commit: '298ee9b',
+    date: '2026-12-08',
+    time: '01:21',
     title: 'Sell through Niroad',
     items: [
       'A new tool, niroad_draft_pons_sell, drafts a sell of a Pons launch, $NIROAD included, back for ETH or its stock-token pair. It checks the wallet holds the tokens first.',

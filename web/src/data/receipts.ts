@@ -129,7 +129,7 @@ export const lastCheck = {
   ],
 };
 
-export const tests = { count: 25, files: ['server.test.js', 'trade.test.js'] };
+export const tests = { count: 31, files: ['server.test.js', 'trade.test.js', 'http.test.js'] };
 
 // Real transactions signed through Niroad, added by hand: { hash, what, date }.
 export const transactions: { hash: string; what: string; date: string }[] = [];

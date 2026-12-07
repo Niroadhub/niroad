@@ -1,12 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import CopyBlock from '../components/CopyBlock.astro';
-import { networks, mcpConfig, sourceConfig, site } from '../data/site';
+import { networks, mcpConfig, sourceConfig, site, hostedClaudeCode, hostedCursor, hostedBridge } from '../data/site';
 import '../styles/sheet.css';
 
 const published = site.npmPublished;
 const toc = [
-  { id: 'install', label: 'Install' },
+  { id: 'hosted', label: 'Connect without installing' },
+  { id: 'install', label: 'Run it yourself' },
   { id: 'run-from-source', label: published ? 'Run from the repository' : 'After the npm release' },
   { id: 'config', label: 'Settings' },
   { id: 'tools', label: 'Tools' },
@@ -34,7 +35,7 @@ const linkShape = `{
   "createdAt": 1765100000
 }`;
 ---
-<Base title="Docs" description="Install the Niroad MCP server, set spending limits, and see exactly what an agent can draft and what the sign page checks before you sign on Robinhood Chain.">
+<Base title="Docs" description="Connect to the Niroad MCP server or run it yourself, set spending limits, and see exactly what an agent can draft and what the sign page checks before you sign on Robinhood Chain.">
   <div class="docs wrap grid">
     <nav class="docs__toc" aria-label="On this page">
       <details open class="toc">
@@ -55,10 +56,36 @@ const linkShape = `{
         and sign them. The server never sees a key. The sign page never sends anything without your wallet.
       </p>
 
+      <section id="hosted">
+        <h2>Connect without installing</h2>
+        <p>
+          Niroad also runs at <code>{site.url}/mcp</code>. Point your MCP client at that address and there is nothing to
+          clone or install. It is the same server with the same eight tools, and it holds no key either.
+        </p>
+        <CopyBlock code={hostedClaudeCode} label="Claude Code" />
+        <p>In Cursor, add it to <code>mcp.json</code>:</p>
+        <CopyBlock code={hostedCursor} label="Cursor" />
+        <p>
+          In Claude Desktop or on claude.ai, add a custom connector under Settings, Connectors, with the same URL. A client
+          that only runs local servers can reach it through <code>mcp-remote</code>:
+        </p>
+        <CopyBlock code={hostedBridge} label="Any stdio client" />
+        <p>
+          The limits go in the URL, since there is no config block to hold them: <code>max_eth</code> caps the ETH in a
+          draft, <code>allow_to</code> takes addresses separated by commas, and <code>network=testnet</code> switches
+          networks. A URL cannot change the RPC or the sign page, so hosted drafts always open on <code>{site.url}/sign</code>.
+        </p>
+        <p>
+          Each IP address can make 60 requests a minute. What your agent sends to a tool passes through the server while
+          it writes the draft; <a class="inline" href="/terms#privacy">the terms say what is kept</a>. To keep all of it on
+          your own computer, run the server yourself.
+        </p>
+      </section>
+
       {published ? (
         <>
           <section id="install">
-            <h2>Install</h2>
+            <h2>Run it yourself</h2>
             <p>Add Niroad to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Node 20 or newer is required.</p>
             <CopyBlock code={mcpConfig} label="MCP config" />
             <p>With Claude Code, one command does the same:</p>
@@ -74,7 +101,7 @@ const linkShape = `{
       ) : (
         <>
           <section id="install">
-            <h2>Install</h2>
+            <h2>Run it yourself</h2>
             <p>Node 20 or newer is required. Until {site.npmPackage} is on npm, Niroad runs from a copy of the repository.</p>
             <CopyBlock code={fromSource} label="Terminal" />
             <p>Then add it to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Use the full path to the file; <code>~</code> is not expanded.</p>
@@ -92,7 +119,7 @@ const linkShape = `{
 
       <section id="config">
         <h2>Settings</h2>
-        <p>Every setting is an environment variable in the <code>env</code> block of your MCP config.</p>
+        <p>When you run the server yourself, every setting is an environment variable in the <code>env</code> block of your MCP config. On the hosted server, use the URL settings above.</p>
         <table class="stack stack--config">
           <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
           <tbody>
@@ -215,8 +242,8 @@ const linkShape = `{
       <section id="not-built">
         <h2>Not built yet</h2>
         <p>
-          Selling, general Uniswap v4 swaps outside Pons pools, multi-hop routes, and buys of tokens launched on Pons v3 or older Pons stacks.
-          Swaps and Pons buys work on mainnet only, because neither Uniswap nor Pons lists a testnet deployment. An agent can still
+          General Uniswap v4 swaps outside Pons pools, multi-hop routes, and trades of tokens launched on Pons v3 or older Pons stacks.
+          Swaps and Pons trades work on mainnet only, because neither Uniswap nor Pons lists a testnet deployment. An agent can still
           draft other calls with <code>niroad_draft_call</code>, and the sign page marks calls it cannot read.
         </p>
       </section>

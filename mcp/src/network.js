@@ -40,6 +40,24 @@ export function loadConfig(env = process.env) {
   };
 }
 
+const DECIMAL = /^\d+(\.\d+)?$/;
+
+/**
+ * Config for the hosted endpoint, read from the server URL's query: network, max_eth, allow_to.
+ * The RPC and sign page stay fixed, so a URL cannot point drafts at another site.
+ */
+export function configFromQuery(params) {
+  const network = (params.get('network') || 'mainnet').toLowerCase();
+  if (!NETWORKS[network]) throw new Error(`network must be "mainnet" or "testnet", got "${params.get('network')}".`);
+  const maxEth = params.get('max_eth')?.trim() || '';
+  if (maxEth && !DECIMAL.test(maxEth)) throw new Error(`max_eth must be a decimal number such as 0.1, got "${maxEth}".`);
+  const allowTo = (params.get('allow_to') || '').split(',').map((a) => a.trim()).filter(Boolean);
+  const bad = allowTo.find((a) => !/^0x[0-9a-fA-F]{40}$/.test(a));
+  if (bad) throw new Error(`allow_to must be 0x addresses separated by commas, got "${bad}".`);
+  const config = loadConfig({ NIROAD_NETWORK: network, NIROAD_MAX_ETH: maxEth, NIROAD_ALLOW_TO: allowTo.join(',') });
+  return { ...config, hosted: true, policy: { ...config.policy, names: { maxEth: 'max_eth', allowTo: 'allow_to' } } };
+}
+
 export function makeClient(network) {
   const chain = defineChain({
     id: network.id,

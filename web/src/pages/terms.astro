@@ -4,7 +4,7 @@ import { site, risks, networks } from '../data/site';
 import '../styles/sheet.css';
 import '../styles/paper.css';
 
-const updated = '2026-12-07';
+const updated = '2026-12-08';
 const updatedText = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const issues = site.github ? `${site.github.replace(/\/$/, '')}/issues` : null;
 const sections = [
@@ -117,6 +117,7 @@ const sections = [
         <header class="sheet__head"><h2 class="sheet__kind" id="privacy-t">Privacy</h2></header>
         <ul class="ruled">
           <li><strong>Drafts.</strong> A draft lives after the # in its link. Browsers do not send that part to any server, so we never receive it.</li>
+          <li><strong>The hosted MCP server.</strong> If your agent connects to {site.url}/mcp instead of a server you run, what it sends to a tool (addresses, amounts, notes) passes through a Netlify Function while the draft is written, and that function asks the RPC endpoints below about those addresses. Niroad's code keeps none of it and logs only the name of each tool called. Netlify keeps its standard request logs, which can include your IP address and the server URL with the limits in it. To keep all of that on your own computer, run the server yourself.</li>
           <li><strong>Your wallet.</strong> The site sees the address you connect and nothing else. It remembers which wallet you picked in your browser, so a return visit reconnects. Disconnect clears it.</li>
           <li><strong>The desk.</strong> Rules and the opt-in history are kept in your browser's storage. Clearing them, or your browser data, deletes them.</li>
           <li><strong>The chain.</strong> To check a draft, your browser asks a Robinhood Chain RPC endpoint ({new URL(networks[4663].rpc).host}, or {new URL(networks[4663].fallbackRpc).host} as a fallback) about the addresses in it. Those providers see the request.</li>

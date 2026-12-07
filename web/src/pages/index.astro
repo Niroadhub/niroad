@@ -4,7 +4,7 @@ import ExampleSheet from '../components/ExampleSheet.astro';
 import TryDemo from '../components/TryDemo.astro';
 import TokenCopy from '../components/TokenCopy.astro';
 import CopyBlock from '../components/CopyBlock.astro';
-import { site, tools, clauses, token, installConfig, networks, limits, risks } from '../data/site';
+import { site, tools, clauses, token, hostedClaudeCode, networks, limits, risks } from '../data/site';
 import Notify from '../components/Notify.astro';
 const live = Boolean(token.contract);
 const chartUrl = token.contract ? `${networks[4663].explorer}/token/${token.contract}` : null;
@@ -23,7 +23,7 @@ import '../styles/paper.css';
         </p>
         <div class="hero__actions" data-reveal="fade" data-intro data-delay="0.45">
           <a class="btn btn--sign" href="#try">Try it, no wallet needed</a>
-          <a class="btn" href="#install">Install the MCP server</a>
+          <a class="btn" href="#install">Connect the MCP server</a>
         </div>
       </div>
       <div class="hero__sheet">
@@ -102,11 +102,11 @@ import '../styles/paper.css';
 
   <section class="install wrap grid" id="install" aria-labelledby="install-title">
     <div class="install__copy">
-      <h2 id="install-title" class="section-title" data-split="lines">Install it in one config block</h2>
+      <h2 id="install-title" class="section-title" data-split="lines">Connect it in one line</h2>
       <ol class="install__steps">
         <li>
           <h3>Add Niroad to your MCP client</h3>
-          <p>{site.npmPublished ? 'Paste' : <>{site.github ? <a class="inline" href={site.github} rel="noopener" target="_blank">Clone the repository</a> : 'Clone the repository'}, then paste</>} the block into Claude Desktop, Claude Code, Cursor or any client that runs MCP servers over stdio.</p>
+          <p>Point Claude Code, Cursor, Claude Desktop or any MCP client at {site.url.replace('https://', '')}/mcp. There is nothing to install. You can also <a class="inline" href="/docs#install">run the server yourself</a>.</p>
         </li>
         <li>
           <h3>Ask for a transaction in your own words</h3>
@@ -119,11 +119,9 @@ import '../styles/paper.css';
       </ol>
     </div>
     <div class="install__code" data-reveal="ink">
-      <CopyBlock code={installConfig} label="MCP config" />
+      <CopyBlock code={hostedClaudeCode} label="Claude Code" />
       <p class="install__note label">
-        {site.npmPublished
-          ? 'NIROAD_MAX_ETH caps the ETH in any single draft.'
-          : <>Not on npm yet, so this runs from a copy of the repository. <a class="inline" href="/docs#install">The docs have the two commands</a>. NIROAD_MAX_ETH caps the ETH in any single draft.</>}
+        max_eth in the URL caps the ETH in any single draft. <a class="inline" href="/docs#hosted">Cursor, Claude Desktop and the other limits are in the docs</a>.
       </p>
     </div>
   </section>
@@ -138,7 +136,7 @@ import '../styles/paper.css';
       <div class="limits__nocontract">
         <h3>No contract of ours to trust</h3>
         <p>
-          Niroad puts nothing on chain. The limits live in the server on your machine and in your browser, so there is no
+          Niroad puts nothing on chain. The limits live in the server's config or URL and in your browser, so there is no
           contract to approve, upgrade or drain. Every contract a draft can call is listed, with where its address came
           from, on <a class="inline" href="/receipts">Receipts</a>.
         </p>
@@ -158,7 +156,7 @@ import '../styles/paper.css';
           </li>
         ))}
       </ul>
-      <p class="label"><a class="inline" href="/docs#install">How to set them</a> · <a class="inline" href="/desk">Open the desk</a></p>
+      <p class="label"><a class="inline" href="/docs#hosted">How to set them</a> · <a class="inline" href="/desk">Open the desk</a></p>
     </article>
   </section>
 
