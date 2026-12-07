@@ -38,7 +38,7 @@ Once it is published to npm, the config becomes `"command": "npx", "args": ["-y"
 | `COSIGN_MAX_ETH` | no limit | Refuses any draft that attaches more ETH than this. Token amounts are not limited. |
 | `COSIGN_ALLOW_TO` | anyone | Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts. |
 | `COSIGN_RPC_URL` | public RPC | Your own Robinhood Chain RPC. |
-| `COSIGN_SIGN_URL` | `https://cosign-rh.netlify.app/sign` | Where draft links point. Change it if you host the sign page yourself. |
+| `COSIGN_SIGN_URL` | `https://niroad.netlify.app/sign` | Where draft links point. Change it if you host the sign page yourself. |
 
 ## Tools
 

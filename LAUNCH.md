@@ -14,7 +14,7 @@ Urutan kerja: GitHub, Netlify, X, lalu Pons. Token diluncurkan paling akhir, set
 
 1. Netlify, Add new site, Import from Git, pilih repo.
 2. Base directory, build command dan publish directory sudah diatur oleh `netlify.toml`, jadi biarkan kosong.
-3. Ganti nama site menjadi `cosign-rh` agar domainnya `cosign-rh.netlify.app`. Kalau nama itu sudah dipakai orang, ganti domain di tiga tempat yang disebut di `README.md`.
+3. Ganti nama site menjadi `niroad` agar domainnya `niroad.netlify.app`. Kalau nama itu sudah dipakai orang, ganti domain di tiga tempat yang disebut di `README.md`.
 4. Buka `/sign`, klik "Load a testnet example", lalu pastikan draft terbuka dan pengecekan jalan.
 
 ## 3. X
@@ -22,7 +22,7 @@ Urutan kerja: GitHub, Netlify, X, lalu Pons. Token diluncurkan paling akhir, set
 **Nama:** Cosign
 **Handle:** pilih yang tersedia, misalnya `@cosign_rh`
 **Bio:** `Your agent drafts. You sign. MCP server for Robinhood Chain. No keys held. $COSIGN`
-**Link:** `https://cosign-rh.netlify.app`
+**Link:** `https://niroad.netlify.app`
 **Avatar:** tanda tangan biru di atas garis (dari `web/public/favicon.svg`, render ke 400×400).
 **Header:** `web/public/og.png` bisa dipakai sementara.
 
@@ -70,7 +70,7 @@ Cek ulang setiap opsi di form Pons saat itu, karena tampilan dan angkanya bisa b
 
 - **Nama / ticker:** Cosign / COSIGN
 - **Gambar:** sama dengan avatar X.
-- **Website:** `https://cosign-rh.netlify.app`
+- **Website:** `https://niroad.netlify.app`
 - **X dan GitHub:** isi keduanya. Repo yang bisa dicek adalah bukti terkuat proyek ini.
 - **Creator tax:** rendah, 1 sampai 2%. Pons mengizinkan sampai 10%, tapi pajak tinggi di koin utilitas kecil terlihat seperti mau ambil untung cepat.
 - **Whitelist:** jangan masukkan wallet sendiri ke whitelist. Kalau tetap beli di awal, umumkan jumlahnya di X.

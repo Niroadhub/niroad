@@ -10,7 +10,7 @@ Revision, 2026-12-07: the owner found the first build too quiet for the Robinhoo
 - Audience: builders who use Claude, Cursor or other MCP clients, and Robinhood Chain traders who are curious about agentic trading.
 - Job: get people to install the MCP server, and make the signing page trustworthy enough to sign on.
 - Token: $COSIGN, launching on Pons. Contract address is unknown until launch.
-- Assumptions (owner must confirm or replace): domain `cosign-rh.netlify.app`, GitHub and X handles empty until created, no logo yet (wordmark set in type).
+- Assumptions (owner must confirm or replace): domain `niroad.netlify.app`, GitHub and X handles empty until created, no logo yet (wordmark set in type).
 
 ## Concepts considered
 

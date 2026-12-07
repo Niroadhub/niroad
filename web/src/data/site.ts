@@ -7,7 +7,7 @@
 export const site = {
   name: 'Cosign',
   ticker: '$COSIGN',
-  url: 'https://cosign-rh.netlify.app',
+  url: 'https://niroad.netlify.app',
   description:
     'Cosign lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
   github: 'https://github.com/Niroadhub/cosign',

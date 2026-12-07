@@ -25,7 +25,7 @@ The site runs at http://localhost:4321.
 
 `netlify.toml` at the repository root builds `web/` and publishes `web/dist`. Connect the repository in Netlify, or run `netlify deploy --prod` from the root.
 
-If the site ends up on a different domain than `cosign-rh.netlify.app`, update it in three places:
+If the site ends up on a different domain than `niroad.netlify.app`, update it in three places:
 
 - `web/astro.config.mjs` (`site`)
 - `web/src/data/site.ts` (`site.url`)

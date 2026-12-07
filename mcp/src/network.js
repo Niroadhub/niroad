@@ -18,7 +18,7 @@ export const NETWORKS = {
   },
 };
 
-export const DEFAULT_SIGN_URL = 'https://cosign-rh.netlify.app/sign';
+export const DEFAULT_SIGN_URL = 'https://niroad.netlify.app/sign';
 
 export function loadConfig(env = process.env) {
   const key = (env.COSIGN_NETWORK || 'mainnet').toLowerCase();
