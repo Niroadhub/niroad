@@ -1,6 +1,5 @@
 ---
 import { site } from '../data/site';
-import Social from './Social.astro';
 const year = new Date().getFullYear();
 // On /sign the page you would go to is this one, so the line points at the link field instead.
 const signHref = Astro.url.pathname.replace(/\/$/, '') === '/sign' ? '#draft-link' : '/sign';
@@ -14,7 +13,7 @@ const pages = [
   { href: '/receipts', label: 'Receipts' },
   { href: '/terms', label: 'Terms' },
 ];
-const external = [site.github && { href: site.github, label: 'GitHub' }].filter(Boolean) as { href: string; label: string }[];
+const external = [site.github && { href: site.github, label: 'GitHub' }, site.x && { href: site.x, label: 'X' }].filter(Boolean) as { href: string; label: string }[];
 ---
 <footer class="footer">
   <div class="wrap">
@@ -28,9 +27,15 @@ const external = [site.github && { href: site.github, label: 'GitHub' }].filter(
     <div class="footer__meta">
       <ul class="footer__links">
         {pages.map((l) => <li><a class="ink-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>)}
-        {external.map((l) => <li><a class="ink-link" href={l.href} rel="me noopener" target="_blank">{l.label}</a></li>)}
+        {external.map((l) => (
+          <li>
+            <a class="ink-link" href={l.href} rel="me noopener" target="_blank" aria-label={l.label === 'X' ? 'Niroad on X' : undefined}>
+              {l.label === 'X' && <svg class="footer__x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" /></svg>}
+              {l.label !== 'X' && l.label}
+            </a>
+          </li>
+        ))}
       </ul>
-      <Social variant="footer" />
       <p class="footer__small">
         Niroad is open-source software for Robinhood Chain. It is not affiliated with Robinhood Markets, Inc.{' '}
         {site.ticker} is a memecoin. Nothing on this site is financial advice. You sign every transaction yourself and
@@ -94,6 +99,7 @@ const external = [site.github && { href: site.github, label: 'GitHub' }].filter(
     font-weight: 500;
   }
   .footer__links a { display: inline-flex; min-height: 44px; align-items: center; background-position: 0 calc(100% - 10px); }
+  .footer__x { width: 1rem; height: 1rem; }
   .footer__small { font-size: var(--t-xs); color: var(--c-muted); max-width: 52ch; justify-self: end; }
   @media (max-width: 767px) {
     .footer__stroke { width: 55%; height: 0.55em; bottom: 0.14em; }

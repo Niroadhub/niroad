@@ -21,22 +21,41 @@ const { value } = Astro.props;
 
 <script>
   import { onPage } from '../engine';
+
+  // Wallet in-app browsers often block navigator.clipboard; a selected textarea still copies there.
+  function fallbackCopy(text: string) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.append(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+
   onPage(() => {
-    const btn = document.querySelector<HTMLButtonElement>('[data-token-copy]');
-    if (!btn) return;
-    const status = document.querySelector('[data-token-copy-status]');
-    const copy = async () => {
-      try {
-        await navigator.clipboard.writeText(btn.dataset.tokenCopy!);
-        btn.textContent = 'Copied';
-        if (status) status.textContent = 'Contract address copied.';
-      } catch {
-        btn.textContent = 'Select and copy';
-        if (status) status.textContent = 'The browser blocked the clipboard. Select the address and copy it.';
-      }
-      setTimeout(() => { btn.textContent = 'Copy address'; }, 2200);
-    };
-    btn.addEventListener('click', copy);
-    return () => btn.removeEventListener('click', copy);
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-token-copy]')];
+    const offs = buttons.map((btn) => {
+      const status = btn.nextElementSibling?.matches('[data-token-copy-status]') ? btn.nextElementSibling : null;
+      const copy = async () => {
+        const text = btn.dataset.tokenCopy!;
+        let ok = false;
+        try {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        } catch {
+          try { ok = fallbackCopy(text); } catch { ok = false; }
+        }
+        btn.textContent = ok ? 'Copied' : 'Select and copy';
+        if (status) status.textContent = ok ? 'Contract address copied.' : 'The browser blocked the clipboard. Select the address and copy it.';
+        setTimeout(() => { btn.textContent = 'Copy address'; }, 2200);
+      };
+      btn.addEventListener('click', copy);
+      return () => btn.removeEventListener('click', copy);
+    });
+    return () => offs.forEach((off) => off());
   });
 </script>
