@@ -5,6 +5,16 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'A home at niroadsign.com',
+    items: [
+      'The site, the sign page and every draft link from the MCP server now use niroadsign.com.',
+      'Links to niroad.netlify.app keep working, drafts included, so nothing shared before breaks.',
+    ],
+  },
+  {
+    commit: 'ab3ebf0',
+    date: '2026-12-07',
+    time: '22:03',
     title: 'Niroad is on X',
     items: ['The X icon in the header and footer opens x.com/niroadhub. Follow it for the launch.'],
   },

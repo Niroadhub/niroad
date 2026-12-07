@@ -38,7 +38,7 @@ Once it is published to npm, the config becomes `"command": "npx", "args": ["-y"
 | `NIROAD_MAX_ETH` | no limit | Refuses any draft that attaches more ETH than this. Token amounts are not limited. |
 | `NIROAD_ALLOW_TO` | anyone | Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts. |
 | `NIROAD_RPC_URL` | public RPC | Your own Robinhood Chain RPC. |
-| `NIROAD_SIGN_URL` | `https://niroad.netlify.app/sign` | Where draft links point. Change it if you host the sign page yourself. |
+| `NIROAD_SIGN_URL` | `https://niroadsign.com/sign` | Where draft links point. Change it if you host the sign page yourself. |
 
 ## Tools
 

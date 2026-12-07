@@ -7,7 +7,7 @@
 export const site = {
   name: 'Niroad',
   ticker: '$NIROAD',
-  url: 'https://niroad.netlify.app',
+  url: 'https://niroadsign.com',
   description:
     'Niroad lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
   github: 'https://github.com/Niroadhub/niroad',

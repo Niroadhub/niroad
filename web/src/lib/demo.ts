@@ -332,7 +332,7 @@ export function mountDemo() {
       say('agent', p.text);
       return;
     }
-    const link = `niroad.netlify.app/sign#d=${encodeDraft({
+    const link = `niroadsign.com/sign#d=${encodeDraft({
       v: 1, chainId: 4663, to: '0x0000000000000000000000000000000000000000', value: '0', data: '0x',
       note: p.note, createdAt: 0,
     }).slice(0, 22)}…`;

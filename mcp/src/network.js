@@ -18,7 +18,7 @@ export const NETWORKS = {
   },
 };
 
-export const DEFAULT_SIGN_URL = 'https://niroad.netlify.app/sign';
+export const DEFAULT_SIGN_URL = 'https://niroadsign.com/sign';
 
 export function loadConfig(env = process.env) {
   // Configs written before the rename still say COSIGN_*; honour them so a spending limit is never dropped.

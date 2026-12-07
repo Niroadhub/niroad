@@ -4,10 +4,10 @@ Your agent drafts. You sign.
 
 Niroad lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.
 
-- Site: https://niroad.netlify.app
-- Sign a draft: https://niroad.netlify.app/sign
-- Docs: https://niroad.netlify.app/docs
-- Contracts and mainnet checks: https://niroad.netlify.app/receipts
+- Site: https://niroadsign.com
+- Sign a draft: https://niroadsign.com/sign
+- Docs: https://niroadsign.com/docs
+- Contracts and mainnet checks: https://niroadsign.com/receipts
 
 ## How it works
 
