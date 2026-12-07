@@ -23,8 +23,8 @@ Urutan kerja: GitHub, Netlify, X, lalu Pons. Token diluncurkan paling akhir, set
 **Handle:** pilih yang tersedia, misalnya `@niroad_rh`
 **Bio:** `Your agent drafts. You sign. MCP server for Robinhood Chain. No keys held. $NIROAD`
 **Link:** `https://niroad.netlify.app`
-**Avatar:** tanda tangan biru di atas garis (dari `web/public/favicon.svg`, render ke 400×400).
-**Header:** `web/public/og.png` bisa dipakai sementara.
+**Avatar:** `web/public/logo.png` (logo Niroad, 2048×2048, latar navy).
+**Header:** buat dari `web/public/logo-mark.png` (logo transparan, 2048 px) di atas latar navy `#0a2352`.
 
 Setelah handle jadi, isi `site.x` di `web/src/data/site.ts`.
 

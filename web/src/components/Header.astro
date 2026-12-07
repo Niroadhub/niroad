@@ -1,4 +1,5 @@
 ---
+import Mark from './Mark.astro';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
   { href: '/docs', label: 'Docs' },
@@ -10,7 +11,8 @@ const links = [
 <header class="header">
   <div class="wrap header__row">
     <a href="/" class="wordmark" aria-label="Niroad home" aria-current={path === '/' ? 'page' : undefined}>
-      Niroad
+      <Mark class="wordmark__mark" />
+      <span class="wordmark__text">Niroad</span>
     </a>
     <nav aria-label="Main">
       <ul class="header__nav">
@@ -44,11 +46,13 @@ const links = [
     line-height: 1;
     display: inline-flex;
     align-items: center;
+    gap: 0.5rem;
     min-height: 44px;
-    position: relative;
   }
+  .wordmark :global(.wordmark__mark) { width: 2.1rem; height: auto; flex: none; }
+  .wordmark__text { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
   /* The wordmark's underline is the signature line the whole site is about. */
-  .wordmark::after {
+  .wordmark__text::after {
     content: '';
     position: absolute;
     left: 0;
@@ -60,7 +64,7 @@ const links = [
     transform-origin: left;
     transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .wordmark:hover::after { transform: scaleX(1); }
+  .wordmark:hover .wordmark__text::after { transform: scaleX(1); }
   .header__nav {
     list-style: none;
     padding: 0;

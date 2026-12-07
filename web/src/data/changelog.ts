@@ -5,11 +5,21 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
-    title: 'Cosign is now Niroad',
+    title: 'The Niroad logo',
+    items: [
+      'The Niroad mark now sits beside the name in the header, and it is the browser tab icon and the home screen icon.',
+      'Links shared on X, Telegram and elsewhere show a new preview card with the logo and the Niroad name.',
+    ],
+  },
+  {
+    commit: '1c40141',
+    date: '2026-12-07',
+    time: '20:58',
+    title: 'A new name: Niroad',
     items: [
       'The site, the MCP server and the token take the name Niroad. The ticker is $NIROAD, and earlier entries on this page use the new name.',
       'The tools are now niroad_draft_transfer, niroad_draft_swap, niroad_draft_pons_buy and so on, and the npm package is niroad-mcp.',
-      'Settings are now NIROAD_MAX_ETH, NIROAD_ALLOW_TO, NIROAD_NETWORK, NIROAD_RPC_URL and NIROAD_SIGN_URL. Limits set under the old COSIGN_ names still apply, and a NIROAD_ name wins when both are set.',
+      'Settings are now NIROAD_MAX_ETH, NIROAD_ALLOW_TO, NIROAD_NETWORK, NIROAD_RPC_URL and NIROAD_SIGN_URL. Limits set under the old setting names still apply, and the NIROAD_ name wins when both are set.',
       'Desk rules saved under the old name carry over the first time the desk opens.',
       'The repository is now github.com/Niroadhub/niroad. The old address forwards to it.',
     ],
