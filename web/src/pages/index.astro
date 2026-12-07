@@ -41,15 +41,38 @@ import '../styles/sheet.css';
           With Cosign, the agent writes the transaction and your wallet stays the only thing that can send it.
         </p>
       </div>
-      <figure class="sheet statement__sheet" data-reveal="up">
-        <div class="statement__field" aria-hidden="true">
-          <span class="statement__label">Private key</span>
-          <span class="statement__input"><span class="statement__dots">0x••••••••••••••••••••••••••••</span></span>
+      <figure class="statement__pad" data-statement-card>
+        <div class="sheet statement__sheet">
+          <header class="sheet__head">
+            <p class="sheet__kind">Agent setup</p>
+            <p class="label">What Cosign asks for</p>
+          </header>
+          <dl class="statement__form">
+            <div class="statement__row">
+              <dt>Agent</dt>
+              <dd class="statement__input"><span class="statement__value">Claude, Cursor or any MCP client</span></dd>
+            </div>
+            <div class="statement__row">
+              <dt>Network</dt>
+              <dd class="statement__input"><span class="statement__value">Robinhood Chain</span></dd>
+            </div>
+            <div class="statement__row">
+              <dt>Most ETH in one draft</dt>
+              <dd class="statement__input mono"><span class="statement__value">0.1</span></dd>
+            </div>
+            <div class="statement__row statement__row--void">
+              <dt>Private key</dt>
+              <dd class="statement__input mono">
+                <span class="statement__value statement__dots">0x••••••••••••••••••••••••</span>
+                <span class="statement__strike" aria-hidden="true"></span>
+                <span class="stamp stamp--void statement__stamp" aria-hidden="true">Void</span>
+              </dd>
+            </div>
+          </dl>
+          <figcaption class="statement__caption">
+            Cosign has no field for a private key. Not on the sign page, not in the MCP server.
+          </figcaption>
         </div>
-        <p class="stamp stamp--void statement__stamp" aria-hidden="true">Void</p>
-        <figcaption class="statement__caption">
-          Cosign has no field for this. Not on the sign page, not in the MCP server.
-        </figcaption>
       </figure>
     </div>
   </section>
@@ -158,6 +181,12 @@ import '../styles/sheet.css';
   </section>
 </Base>
 
+<script>
+  import { onPage } from '../engine';
+  import { mountStatement } from '../lib/statement';
+  onPage(() => mountStatement());
+</script>
+
 <style>
   .hero { border-bottom: 1px solid var(--c-line); }
   .hero__grid {
@@ -193,14 +222,16 @@ import '../styles/sheet.css';
   .statement {
     padding-block: clamp(4.5rem, 3rem + 6vw, 9rem);
     margin-bottom: clamp(5rem, 3rem + 6vw, 9rem);
-    background: var(--c-fg);
+    background-color: var(--c-fg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='24' viewBox='0 0 240 24'%3E%3Cpath d='M0 12 C 30 2, 30 22, 60 12 S 90 2, 120 12 S 150 22, 180 12 S 210 2, 240 12' fill='none' stroke='%23f7f9f7' stroke-opacity='0.06' stroke-width='1'/%3E%3C/svg%3E");
     color: var(--c-paper);
+    overflow: hidden;
   }
   .statement__grid { align-items: center; row-gap: clamp(3rem, 2rem + 3vw, 4rem); }
-  .statement__copy { grid-column: 1 / span 6; display: grid; gap: clamp(1.75rem, 1rem + 2vw, 2.75rem); }
+  .statement__copy { grid-column: 1 / span 5; display: grid; gap: clamp(1.75rem, 1rem + 2vw, 2.75rem); }
   .statement__text {
     font-family: var(--f-display);
-    font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4.75rem);
+    font-size: clamp(2.4rem, 1.2rem + 4vw, 5.25rem);
     font-weight: 400;
     line-height: 1.02;
     letter-spacing: -0.03em;
@@ -215,41 +246,54 @@ import '../styles/sheet.css';
     border-top: 1px solid rgb(247 249 247 / 0.28);
     color: rgb(247 249 247 / 0.86);
   }
-  .statement__sheet {
-    grid-column: 8 / span 5;
-    margin: 0;
-    gap: 1.25rem;
-    color: var(--c-fg);
-    transform: rotate(-1.2deg);
+  .statement__pad { grid-column: 7 / span 6; margin: 0; position: relative; isolation: isolate; }
+  /* The same pad of sheets as the hero, so the void form reads as one more page in the stack. */
+  .statement__pad::before, .statement__pad::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--c-paper);
   }
-  .statement__field { display: grid; gap: 0.5rem; padding-top: clamp(3rem, 2rem + 2vw, 4.5rem); }
-  .statement__label { font-size: var(--t-body); font-weight: 560; }
+  .statement__pad::before { transform: rotate(2.4deg) translate(14px, 12px); opacity: 0.22; }
+  .statement__pad::after { transform: rotate(-3.4deg) translate(-12px, 20px); opacity: 0.12; }
+  .statement__sheet { color: var(--c-fg); transform: rotate(-1.2deg); }
+  .statement__form { display: grid; gap: 1rem; }
+  .statement__row { position: relative; display: grid; gap: 0.4rem; }
+  .statement__row dt { font-size: var(--t-s); font-weight: 560; }
   .statement__input {
     position: relative;
-    display: block;
-    min-height: 56px;
-    padding: 0.9rem 1rem;
-    font-size: var(--t-m);
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0.75rem 1rem;
     background: #fff;
     border: 1.5px solid var(--c-line-strong);
     border-radius: var(--radius);
-    font-family: var(--f-mono);
-    color: var(--c-muted);
-    overflow: hidden;
     white-space: nowrap;
   }
-  .statement__input::after {
-    content: '';
+  .statement__value { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .statement__row--void dt { color: var(--c-void); }
+  .statement__row--void .statement__input { border-color: var(--c-void); border-style: dashed; color: var(--c-muted); }
+  .statement__strike {
     position: absolute;
     left: 0.6rem;
     right: 0.6rem;
     top: 50%;
-    height: 2px;
+    height: 2.5px;
     background: var(--c-void);
-    transform: rotate(-2deg);
+    transform: rotate(-1.5deg);
+    transform-origin: left center;
   }
-  .statement__stamp { top: 1rem; right: 1rem; font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.5rem); background: none; }
-  .statement__caption { font-size: var(--t-body); line-height: 1.45; color: var(--c-muted); }
+  .statement__stamp {
+    top: auto;
+    bottom: -1.4rem;
+    right: 0.75rem;
+    font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+    background: rgb(255 255 255 / 0.82);
+    transform: rotate(-9deg);
+  }
+  .statement__caption { font-size: var(--t-body); line-height: 1.45; color: var(--c-muted); padding-top: 0.25rem; }
 
   .section-title {
     font-family: var(--f-display);
@@ -319,8 +363,9 @@ import '../styles/sheet.css';
   .stamp--pending { color: var(--c-muted); }
 
   @media (max-width: 1023.98px) {
-    .statement__copy, .statement__sheet { grid-column: 1 / -1; }
-    .statement__sheet { transform: none; max-width: 28rem; }
+    .statement__copy, .statement__pad { grid-column: 1 / -1; }
+    .statement__pad { max-width: 34rem; }
+    .statement__sheet { transform: none; }
     .hero__copy, .hero__sheet { grid-column: 1 / -1; }
     .hero__grid { min-height: 0; }
     .hero__lead { max-width: 46ch; }
