@@ -388,7 +388,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
           client.estimateGas({ account: from, to: d.to, data: d.data === '0x' ? undefined : d.data, value: BigInt(d.value) }),
           client.getGasPrice(),
         ]);
-        checks.push({ state: 'ok', text: `It simulates cleanly from ${signer ? 'your wallet' : 'the expected signer'}. Network fee about ${Number(formatEther(gas * price)).toPrecision(2)} ETH.` });
+        checks.push({ state: 'ok', text: `It simulates cleanly from ${signer ? 'your wallet' : 'the expected signer'}. Network fee about ${Number(formatEther(gas * price)).toLocaleString('en-US', { maximumSignificantDigits: 2 })} ETH.` });
       } catch (err: any) {
         checks.push({ state: 'warn', text: `It would fail if sent now: ${err?.shortMessage ?? 'the simulation reverted'}.` });
       }

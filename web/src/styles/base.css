@@ -147,3 +147,8 @@ main { overflow-x: clip; }
 
 /* Sections that receive focus from a contents link show no ring; the link itself showed where you went. */
 [tabindex='-1']:focus { outline: none; }
+
+/* Netlify's free-plan badge sits fixed at the bottom right; leave room so the page end is never under it. */
+@media (max-width: 767px) {
+  body { padding-bottom: 4.5rem; }
+}

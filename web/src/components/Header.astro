@@ -1,11 +1,12 @@
 ---
 import Mark from './Mark.astro';
+import Wallet from './Wallet.astro';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
   { href: '/docs', label: 'Docs' },
   { href: '/token', label: 'Token' },
   { href: '/desk', label: 'Desk' },
-  { href: '/sign', label: 'Sign a draft' },
+  { href: '/sign', label: 'Sign', more: ' a draft' },
 ];
 ---
 <header class="header">
@@ -18,11 +19,12 @@ const links = [
       <ul class="header__nav">
         {links.map((l) => (
           <li>
-            <a class="ink-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>
+            <a class="ink-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}{l.more && <span class="header__more">{l.more}</span>}</a>
           </li>
         ))}
       </ul>
     </nav>
+    <Wallet />
   </div>
 </header>
 
@@ -35,9 +37,15 @@ const links = [
   .header__row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     min-height: 64px;
     gap: var(--gutter);
+  }
+  .header__row nav { margin-left: auto; }
+  /* On phones the menu takes its own row under the name and the wallet button. */
+  @media (max-width: 719px) {
+    .header__row { flex-wrap: wrap; justify-content: space-between; row-gap: 0; padding-top: 0.35rem; }
+    .header__row nav { order: 3; flex-basis: 100%; margin-left: 0; border-top: 1px solid var(--c-line); }
+    .header__nav { justify-content: space-between; }
   }
   .wordmark {
     font-family: var(--f-display);
@@ -73,8 +81,13 @@ const links = [
     font-size: var(--t-s);
     font-weight: 500;
   }
+  .header__more { white-space: pre; }
+  @media (max-width: 479px) {
+    .header__more { display: none; }
+  }
   .header__nav a {
     display: inline-flex;
+    white-space: nowrap;
     align-items: center;
     min-height: 44px;
     padding-inline: 0.375rem;
