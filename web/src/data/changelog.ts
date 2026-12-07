@@ -1,0 +1,71 @@
+// One entry per commit, newest first. `commit` is null for the newest release, which cannot name its own commit.
+export type Change = { commit: string | null; date: string; time?: string; title: string; items: string[] };
+
+export const changelog: Change[] = [
+  {
+    commit: null,
+    date: '2026-12-07',
+    title: 'Token, Changelog and Receipts pages',
+    items: [
+      'A token page with the launch record, what holding $COSIGN does and does not do, and how a Pons v2 launch works.',
+      'This changelog, written from the commit history.',
+      'A receipts page listing every contract Cosign trusts, where each address came from, and the mainnet checks.',
+      'The menu is now Docs, Token, Desk and Sign a draft. Changelog and Receipts sit in the footer.',
+    ],
+  },
+  {
+    commit: 'b20582a',
+    date: '2026-12-07',
+    time: '16:49',
+    title: 'In-page links work after the first jump',
+    items: [
+      'The docs contents list scrolled once and then stopped responding. Every link now scrolls and moves focus to its section.',
+      'The mainnet check prints the block it ran against.',
+    ],
+  },
+  {
+    commit: 'bd50950',
+    date: '2026-12-07',
+    time: '16:33',
+    title: 'Swaps and Pons buys checked against mainnet',
+    items: [
+      'A read-only script simulates a swap and a Pons buy on Robinhood Chain and compares the result with the quote. It sends nothing.',
+      'The site and the MCP server fall back to a public dRPC endpoint when the official RPC does not answer.',
+    ],
+  },
+  {
+    commit: 'd5c43d4',
+    date: '2026-12-07',
+    time: '16:18',
+    title: 'Swaps, Pons curve buys and the desk',
+    items: [
+      'Two new tools: cosign_draft_swap for Uniswap v3 and cosign_draft_pons_buy for launches still on their bonding curve.',
+      'The sign page re-prices every swap and Pons buy before you sign, and warns when the minimum sits far below the quote.',
+      'The desk: signing rules and an opt-in history, kept in your browser.',
+    ],
+  },
+  {
+    commit: '1aa7188',
+    date: '2026-12-07',
+    time: '15:54',
+    title: 'Poster hero and form-style docs',
+    items: ['A new home hero, docs laid out like the draft sheet, and clearer empty, loading and error states.'],
+  },
+  {
+    commit: '9e364ab',
+    date: '2026-12-07',
+    time: '13:24',
+    title: 'Hands-on demo and token record',
+    items: ['A demo on the home page that turns a typed request into a draft you can read.', 'The token record, blank until launch.'],
+  },
+  {
+    commit: 'c2255f7',
+    date: '2026-12-07',
+    time: '12:58',
+    title: 'First version',
+    items: [
+      'The MCP server with five tools: transfers, contract calls, balances, reading a draft back and the network.',
+      'The sign page and the docs.',
+    ],
+  },
+];

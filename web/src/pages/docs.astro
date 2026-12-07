@@ -109,13 +109,13 @@ const linkShape = `{
       <section id="tools">
         <h2>Tools</h2>
         <dl class="tooldefs">
-          <div><dt><code>cosign_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.</dd></div>
-          <div><dt><code>cosign_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.</dd></div>
-          <div><dt><code>cosign_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.</dd></div>
-          <div><dt><code>cosign_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Mainnet only.</dd></div>
-          <div><dt><code>cosign_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.</dd></div>
-          <div><dt><code>cosign_read_draft</code></dt><dd>Decodes a Cosign link back into its fields.</dd></div>
-          <div><dt><code>cosign_network</code></dt><dd>Reports the network, RPC, sign page and your limits.</dd></div>
+          <div><dt><code>cosign_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
+          <div><dt><code>cosign_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.<span class="tooldefs__ask">Ask: “Approve the Uniswap router to spend 100 USDG.”</span></dd></div>
+          <div><dt><code>cosign_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
+          <div><dt><code>cosign_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on its Pons curve.”</span></dd></div>
+          <div><dt><code>cosign_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.<span class="tooldefs__ask">Ask: “How much USDG is in my wallet?”</span></dd></div>
+          <div><dt><code>cosign_read_draft</code></dt><dd>Decodes a Cosign link back into its fields.<span class="tooldefs__ask">Ask: “Check the draft you just made before I open it.”</span></dd></div>
+          <div><dt><code>cosign_network</code></dt><dd>Reports the network, RPC, sign page and your limits.<span class="tooldefs__ask">Ask: “Which network are you on, and what are my limits?”</span></dd></div>
         </dl>
       </section>
 
@@ -273,6 +273,7 @@ const linkShape = `{
   .docs__body thead th { white-space: nowrap; }
   .tooldefs { display: grid; }
   .tooldefs div { padding-block: 1rem; border-bottom: 1px solid var(--c-line); display: grid; gap: 0.35rem; }
+  .tooldefs__ask { display: block; margin-top: 0.4rem; font-size: var(--t-s); color: var(--c-muted); }
   .tooldefs dt code { background: none; padding: 0; font-size: var(--t-body); }
 
   @media (max-width: 767px) {

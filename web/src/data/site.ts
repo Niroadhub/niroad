@@ -45,7 +45,12 @@ export const token = {
   // Least $COSIGN a wallet holds to use the desk, as a decimal string, e.g. '100000'. While null, or
   // before the contract is set, the desk is open to everyone.
   holderMin: null as string | null,
+  // Launch settings from the Pons form. Each stays blank on the site until it is filled in here.
+  pair: null as string | null,
+  creatorBuy: null as string | null,
+  buyback: null as boolean | null,
   launchpad: 'Pons',
+  launchpadDocs: 'https://pons-labs-llc.mintlify.site/protocol/bonding-curve',
   launchpadUrl: 'https://ponsfamily.com',
 };
 

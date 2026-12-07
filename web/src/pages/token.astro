@@ -1,0 +1,135 @@
+---
+import Base from '../layouts/Base.astro';
+import TokenCopy from '../components/TokenCopy.astro';
+import { site, token, networks } from '../data/site';
+import '../styles/sheet.css';
+import '../styles/paper.css';
+
+const live = Boolean(token.contract);
+const chartUrl = token.contract ? `${networks[4663].explorer}/token/${token.contract}` : null;
+const supply = [
+  ['71.4%', 'Sold on the bonding curve'],
+  ['20.4%', 'Seeds the Uniswap pool when the curve sells out'],
+  ['8.2%', 'Locked forever at that moment'],
+];
+const record = [
+  { dt: 'Pair', dd: token.pair },
+  { dt: 'Creator fee', dd: token.creatorFee },
+  { dt: 'Creator buy at launch', dd: token.creatorBuy },
+  { dt: 'Buyback', dd: token.buyback === null ? null : token.buyback ? 'On' : 'Off' },
+];
+---
+<Base title="Token" description={`${site.ticker} on Robinhood Chain: the launch record, what holding it does and does not do, and how a Pons v2 launch works. Read before you buy.`}>
+  <section class="paper wrap grid" aria-labelledby="token-title">
+    <div class="paper__intro">
+      <h1 id="token-title" class="paper__title" data-split="lines" data-intro>{site.ticker}</h1>
+      <p class="paper__lead">
+        The memecoin for people who think agents should draft and humans should sign. It launches on Pons, on
+        Robinhood Chain.
+      </p>
+      <div class="paper__row">
+        {token.ponsUrl
+          ? <a class="btn btn--sign" href={token.ponsUrl} rel="noopener" target="_blank">Buy on Pons</a>
+          : <button type="button" class="btn btn--sign" disabled>Buy on Pons, opens at launch</button>}
+        {chartUrl && <a class="btn" href={chartUrl} rel="noopener" target="_blank">Token on the explorer</a>}
+      </div>
+      <p class="paper__foot">Cosign stays free to use, with or without the token. Nothing on this page is financial advice.</p>
+    </div>
+
+    <div class="paper__main">
+      <article class="sheet" aria-labelledby="record-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="record-title">Token record</h2>
+          <p class="label">{live ? 'Filled in on launch day' : 'Blank lines are filled in on launch day'}</p>
+        </header>
+        <dl class="fields">
+          <div class="field"><dt>Ticker</dt><dd class="mono">{site.ticker}</dd></div>
+          <div class="field field--r"><dt>Status</dt><dd>{live ? 'Live' : 'Not launched'}</dd></div>
+          <div class="field"><dt>Chain</dt><dd>Robinhood Chain</dd></div>
+          <div class="field field--r"><dt>Launchpad</dt><dd><a class="inline" href={token.launchpadUrl} rel="noopener" target="_blank">{token.launchpad} v2</a></dd></div>
+          <div class="field field--wide">
+            <dt>Contract</dt>
+            {token.contract
+              ? <dd class="token-contract"><span class="mono">{token.contract}</span><TokenCopy value={token.contract} /></dd>
+              : <dd class="blank"><span class="sr-only">Not filled in yet</span></dd>}
+          </div>
+          {record.map((r, i) => (
+            <div class={`field ${i % 2 ? 'field--r' : ''}`}>
+              <dt>{r.dt}</dt>
+              {r.dd ? <dd class="mono">{r.dd}</dd> : <dd class="blank"><span class="sr-only">Not filled in yet</span></dd>}
+            </div>
+          ))}
+        </dl>
+        <p class="label">
+          The contract address is the only thing nobody can copy. Anyone can launch a token called {site.ticker}.
+          Take the address from this page, nowhere else.
+        </p>
+      </article>
+
+      <article class="sheet" aria-labelledby="holding-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="holding-title">What holding it does</h2>
+        </header>
+        <div class="split">
+          <div class="sheet__part">
+            <h3 class="sheet__part-title">It does</h3>
+            <ul class="checks">
+              <li data-state="ok"><span>Opens <a class="inline" href="/desk">the desk</a> once a minimum holding is set. Until then the desk is open to everyone.</span></li>
+            </ul>
+          </div>
+          <div class="sheet__part">
+            <h3 class="sheet__part-title">It does not</h3>
+            <ul class="checks">
+              <li data-state="warn">Pay you a share of fees or revenue.</li>
+              <li data-state="warn">Unlock Cosign itself. The MCP server and the sign page stay free.</li>
+              <li data-state="warn">Promise a price. It can go to zero.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="label">The desk code is open, so holder access is a thank-you, not a lock.</p>
+      </article>
+
+      <article class="sheet" aria-labelledby="launch-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="launch-title">How a Pons v2 launch works</h2>
+          <a class="label inline" href={token.launchpadDocs} rel="noopener" target="_blank">Pons docs</a>
+        </header>
+        <div class="sheet__part">
+          <h3 class="sheet__part-title">Where the 1,000,000,000 tokens go</h3>
+          <ul class="ruled supply">
+            {supply.map(([pct, what]) => <li><span class="supply__pct mono">{pct}</span><span>{what}</span></li>)}
+          </ul>
+        </div>
+        <dl class="fields">
+          <div class="field field--wide"><dt>Price</dt><dd>Set by the curve itself, constant product with a virtual reserve of 1.68 ETH. Each buy moves it up, each sell moves it down.</dd></div>
+          <div class="field"><dt>Trading fee</dt><dd>1% on buys and sells, on the curve and in the pool</dd></div>
+          <div class="field field--r"><dt>Creator tax</dt><dd>Optional, fixed at launch, at most 10%</dd></div>
+          <div class="field field--wide"><dt>When the curve sells out</dt><dd>It graduates into a Uniswap pool. The pool's liquidity is locked permanently.</dd></div>
+          <div class="field field--wide"><dt>First seconds</dt><dd>Buys pay a large snipe tax. The creator and wallets they name can buy before anyone else without it.</dd></div>
+        </dl>
+      </article>
+
+      <article class="sheet" aria-labelledby="before-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="before-title">Before you buy</h2>
+        </header>
+        <ul class="checks">
+          <li data-state="warn">It is a memecoin. It can lose all of its value.</li>
+          <li data-state="warn">Names and tickers on Pons are not unique. Check the contract address against the record above.</li>
+          <li data-state="warn">Pons has published no audit report. Its contracts have owners with real powers.</li>
+          <li data-state="warn">A signed transaction cannot be reversed.</li>
+        </ul>
+        <p class="label">
+          With Cosign, an agent can draft the buy for you with <span class="mono">cosign_draft_pons_buy</span>.
+          You still read it on <a class="inline" href="/sign">the sign page</a> and sign it yourself.
+        </p>
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .token-contract { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+  .supply li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: baseline; }
+  .supply__pct { font-size: var(--t-m); letter-spacing: -0.02em; }
+</style>

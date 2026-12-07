@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { changelog } from '../data/changelog';
+import '../styles/sheet.css';
+import '../styles/paper.css';
+
+const commitUrl = (hash: string) => (site.github ? `${site.github.replace(/\/$/, '')}/commit/${hash}` : null);
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Base title="Changelog" description="Every change to Cosign, the MCP server and the sign page, newest first, written from the commit history.">
+  <section class="paper wrap grid" aria-labelledby="log-title">
+    <div class="paper__intro">
+      <h1 id="log-title" class="paper__title" data-split="lines" data-intro>Changelog.</h1>
+      <p class="paper__lead">What changed in Cosign, newest first. One entry per commit.</p>
+      <p class="paper__foot">
+        {site.github
+          ? 'Each short code links to its commit.'
+          : 'The short codes are commit ids. They link to the code once the repository is public.'}
+      </p>
+    </div>
+
+    <ol class="paper__main log">
+      {changelog.map((c) => {
+        const href = c.commit && commitUrl(c.commit);
+        return (
+          <li>
+            <article class="sheet log__entry">
+              <header class="sheet__head">
+                <h2 class="sheet__kind">{c.title}</h2>
+                <p class="label">
+                  <time datetime={c.date}>{day(c.date)}{c.time ? `, ${c.time}` : ''}</time>
+                  {' · '}
+                  {c.commit
+                    ? href
+                      ? <a class="inline mono" href={href} rel="noopener" target="_blank">{c.commit}</a>
+                      : <span class="mono">{c.commit}</span>
+                    : <span>this release</span>}
+                </p>
+              </header>
+              <ul class="ruled log__items">
+                {c.items.map((i) => <li>{i}</li>)}
+              </ul>
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .log { list-style: none; padding: 0; margin: 0; }
+  .log__entry .sheet__kind { font-size: var(--t-m); }
+  .log__items { border-top: 0; }
+  .log__items li:last-child { border-bottom: 0; }
+</style>

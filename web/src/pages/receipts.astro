@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, networks } from '../data/site';
+import { contracts, lastCheck, tests, transactions } from '../data/receipts';
+import '../styles/sheet.css';
+import '../styles/paper.css';
+
+const explorer = networks[4663].explorer;
+const checkedAt = new Date(lastCheck.at);
+const when = checkedAt.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
+---
+<Base title="Receipts" description="The contracts Cosign trusts, where each address came from, and the mainnet checks behind every swap and Pons buy it drafts.">
+  <section class="paper wrap grid" aria-labelledby="receipts-title">
+    <div class="paper__intro">
+      <h1 id="receipts-title" class="paper__title" data-split="lines" data-intro>Receipts.</h1>
+      <p class="paper__lead">
+        The contracts behind every swap and Pons buy Cosign drafts, where each address came from, and what happened when we
+        tried them on Robinhood Chain.
+      </p>
+      <p class="paper__foot">Check any of it yourself. Every address links to the explorer, and the check below runs from the repository.</p>
+    </div>
+
+    <div class="paper__main">
+      <article class="sheet" aria-labelledby="contracts-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="contracts-title">Contracts</h2>
+          <p class="label">Robinhood Chain, chain id 4663</p>
+        </header>
+        <ul class="ruled contracts">
+          {contracts.map((c) => (
+            <li>
+              <h3 class="contracts__name">{c.name}</h3>
+              <a class="inline mono contracts__addr" href={`${explorer}/address/${c.address}`} rel="noopener" target="_blank">{c.address}</a>
+              <p>{c.use}</p>
+              <p class="label">Source: <a class="inline" href={c.source.href} rel="noopener" target="_blank">{c.source.label}</a></p>
+            </li>
+          ))}
+        </ul>
+      </article>
+
+      <article class="sheet" aria-labelledby="check-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="check-title">Mainnet check</h2>
+          <p class="label"><time datetime={lastCheck.at}>{when} UTC</time>, block <span class="mono">{lastCheck.block}</span></p>
+        </header>
+        <p>
+          Each trade ran as a simulated call from a placeholder address with borrowed ETH. Nothing was signed or
+          sent, and no wallet was touched.
+        </p>
+        {lastCheck.runs.map((r) => (
+          <div class="sheet__part">
+            <h3 class="sheet__part-title">{r.title}<span class="label run__detail">{r.detail}</span></h3>
+            <dl class="fields">
+              {r.rows.map(([k, v], i) => (
+                <div class={`field ${i % 2 ? 'field--r' : ''} ${i === r.rows.length - 1 && r.rows.length % 2 ? 'field--wide' : ''}`}>
+                  <dt>{k}</dt><dd class="mono">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+        <ul class="checks">
+          {lastCheck.passed.map((p) => <li data-state="ok">{p}</li>)}
+        </ul>
+        <div class="sheet__part">
+          <h3 class="sheet__part-title">Run it again</h3>
+          <pre class="rerun"><code>{rerun}</code></pre>
+          <p class="label">Add <span class="mono">--pons 0x…</span> with a launch still on its curve to try a Pons buy.</p>
+        </div>
+      </article>
+
+      <article class="sheet" aria-labelledby="tx-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="tx-title">Signed transactions</h2>
+          <p class="label">{transactions.length ? `${transactions.length} on mainnet` : 'None yet'}</p>
+        </header>
+        {transactions.length
+          ? <ul class="ruled">
+              {transactions.map((t) => (
+                <li class="tx">
+                  <span>{t.what}</span>
+                  <a class="inline mono" href={`${explorer}/tx/${t.hash}`} rel="noopener" target="_blank">{t.hash.slice(0, 10)}…{t.hash.slice(-6)}</a>
+                  <time class="label" datetime={t.date}>{t.date}</time>
+                </li>
+              ))}
+            </ul>
+          : <p class="muted">
+              No real transaction has been signed through Cosign yet. The first small swap goes here, with its
+              hash, once it is on chain.
+            </p>}
+      </article>
+
+      <article class="sheet" aria-labelledby="code-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="code-title">Code and tests</h2>
+        </header>
+        <dl class="fields">
+          <div class="field"><dt>Automated tests</dt><dd>{tests.count} passing</dd></div>
+          <div class="field field--r"><dt>Files</dt><dd class="mono">{tests.files.join(', ')}</dd></div>
+          <div class="field field--wide">
+            <dt>Repository</dt>
+            {site.github
+              ? <dd><a class="inline" href={site.github} rel="noopener" target="_blank">{site.github.replace(/^https?:\/\//, '')}</a></dd>
+              : <dd>Not public yet. The link goes here when it is.</dd>}
+          </div>
+        </dl>
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .contracts li { display: grid; gap: 0.35rem; }
+  .contracts__name { font-weight: 600; }
+  .contracts__addr { font-size: var(--t-s); overflow-wrap: anywhere; justify-self: start; }
+  .run__detail { display: block; font-weight: 400; margin-top: 0.15rem; }
+  .rerun {
+    font-family: var(--f-mono);
+    font-size: var(--t-s);
+    line-height: 1.5;
+    padding: 0.9rem 1rem;
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius);
+    overflow-x: auto;
+  }
+  .muted { color: var(--c-muted); }
+  .tx { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
+  .tx time { grid-column: 1 / -1; }
+</style>

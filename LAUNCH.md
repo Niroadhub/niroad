@@ -80,6 +80,8 @@ Cek ulang setiap opsi di form Pons saat itu, karena tampilan dan angkanya bisa b
 Setelah token live:
 
 1. Isi `token.contract` di `web/src/data/site.ts`. Tentukan juga `token.holderMin`, yaitu jumlah $COSIGN minimum untuk membuka Desk. Kalau dibiarkan `null`, Desk tetap terbuka untuk semua orang. Lalu build dan deploy.
+   Isi juga `token.ponsUrl`, `token.creatorFee`, `token.pair`, `token.creatorBuy` dan `token.buyback` sesuai form Pons. Yang masih `null` tampil sebagai garis kosong di halaman /token.
+   Setelah swap kecil pertama yang kamu tanda tangani sendiri, tambahkan hash-nya ke `transactions` di `web/src/data/receipts.ts` supaya muncul di halaman /receipts.
 2. Pasang tweet peluncuran dan pin.
 
 ## Yang harus dicek sebelum mulai

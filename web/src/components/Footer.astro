@@ -3,6 +3,15 @@ import { site } from '../data/site';
 const year = new Date().getFullYear();
 // On /sign the page you would go to is this one, so the line points at the link field instead.
 const signHref = Astro.url.pathname.replace(/\/$/, '') === '/sign' ? '#draft-link' : '/sign';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const pages = [
+  { href: '/docs', label: 'Docs' },
+  { href: '/token', label: 'Token' },
+  { href: '/desk', label: 'Desk' },
+  { href: '/sign', label: 'Sign a draft' },
+  { href: '/changelog', label: 'Changelog' },
+  { href: '/receipts', label: 'Receipts' },
+];
 const external = [
   site.github && { href: site.github, label: 'GitHub' },
   site.x && { href: site.x, label: 'X' },
@@ -19,8 +28,7 @@ const external = [
     </a>
     <div class="footer__meta">
       <ul class="footer__links">
-        <li><a class="ink-link" href="/docs">Docs</a></li>
-        <li><a class="ink-link" href="/sign">Sign a draft</a></li>
+        {pages.map((l) => <li><a class="ink-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>)}
         {external.map((l) => <li><a class="ink-link" href={l.href} rel="me noopener" target="_blank">{l.label}</a></li>)}
       </ul>
       <p class="footer__small">
