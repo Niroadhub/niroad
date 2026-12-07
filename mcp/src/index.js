@@ -15,7 +15,7 @@ import {
 } from 'viem';
 import { loadConfig, makeClient } from './network.js';
 import { checkPolicy, decodeDraft, draftLink, payloadFromLink, DRAFT_VERSION } from './draft.js';
-import { planPonsBuy, planSwap, requireMainnet } from './trade.js';
+import { planPonsBuy, planPonsSell, planSwap, requireMainnet } from './trade.js';
 
 const config = loadConfig();
 const client = makeClient(config.network);
@@ -292,6 +292,38 @@ server.registerTool(
         `Quote: ${plan.quote.out} ${plan.quote.symbol} from ${where} ${(plan.quote.taxBps / 100).toFixed(2)}% in fees and taxes. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`,
       ];
       if (plan.quote.partial) extra.push('The curve has fewer tokens left than this buy would take. It fills what is left and refunds the rest.');
+      return tradeHandoff(plan, draft, input, extra);
+    } catch (err) {
+      return fail(err);
+    }
+  },
+);
+
+server.registerTool(
+  'niroad_draft_pons_sell',
+  {
+    title: 'Draft a Pons sell',
+    description:
+      'Drafts a sell of a Pons launch token back for its pair asset: ETH, or an ERC-20 such as a stock token. Works for the Pons v2 factory and the newer factory that launches straight into a Uniswap v4 pool. On the bonding curve it sells into the curve; in a pool it sells through the Universal Router. Checks the seller holds enough first. Returns the sell link after any approvals it needs (the curve, or Permit2 then the router in a pool). Nothing is sent by this tool.',
+    inputSchema: {
+      token: address.describe('The Pons launch token to sell'),
+      amount: decimal.describe('How many tokens to sell, in whole units, e.g. "50000"'),
+      from: address.describe('The wallet that holds the tokens and will sign. The proceeds go here, so it is required.'),
+      slippagePercent: z.number().min(0.01).max(5).optional().describe('Default 1'),
+      note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
+    },
+  },
+  async (input) => {
+    try {
+      requireMainnet(config.network.id, 'Selling on Pons');
+      const plan = await planPonsSell(client, input);
+      checkPolicy(config.policy, { valueWei: plan.tx.valueWei, counterparty: plan.tx.to });
+      const draft = buildDraft({ ...plan.tx, from: input.from, subject: input.token, note: input.note });
+      const where = plan.venue === 'pool' ? 'the Uniswap v4 pool, after the Pons hook takes' : 'the curve, after';
+      const extra = [
+        `Venue: ${plan.venue === 'pool' ? 'its Uniswap v4 pool' : 'its Pons bonding curve'}.`,
+        `Quote: ${plan.quote.out} ${plan.quote.symbol} from ${where} ${(plan.quote.taxBps / 100).toFixed(2)}% in fees and taxes. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`,
+      ];
       return tradeHandoff(plan, draft, input, extra);
     } catch (err) {
       return fail(err);

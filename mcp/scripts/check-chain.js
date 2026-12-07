@@ -4,9 +4,9 @@
 //   node --env-file=.env.local scripts/check-chain.js [--token 0x…] [--pons 0x…]
 // --token: an ERC-20 with a Uniswap v3 pool against WETH (default: the PONS token from the Pons docs).
 // --pons:  a Pons v2 launch paired with ETH, on its bonding curve or graduated to Uniswap v4.
-import { decodeFunctionResult, encodeFunctionData, erc20Abi, formatEther, getAddress, parseAbi, parseEther } from 'viem';
+import { decodeFunctionResult, encodeFunctionData, erc20Abi, formatEther, formatUnits, getAddress, parseAbi, parseEther } from 'viem';
 import { loadConfig, makeClient } from '../src/network.js';
-import { PHASE, PONS, PONS_POOL_LAUNCH, UNISWAP, UNISWAP_V4, decodeV4Buy, findPonsLaunch, planPonsBuy, planSwap, ponsCurveAbi, routerAbi, v4QuoterAbi } from '../src/trade.js';
+import { PHASE, PONS, PONS_POOL_LAUNCH, UNISWAP, UNISWAP_V4, decodeV4Buy, findPonsLaunch, planPonsBuy, planPonsSell, planSwap, ponsCurveAbi, routerAbi, v4QuoterAbi } from '../src/trade.js';
 
 const PONS_TOKEN = getAddress('0x39dbed3a2bd333467115de45665cc57f813c4571');
 const WETH_FROM_DOCS = getAddress('0x0bd7d308f8e1639fab988df18a8011f41eacad73');
@@ -72,6 +72,8 @@ await step('SwapRouter02.WETH9() matches the WETH in the Pons docs', async () =>
 });
 
 const override = [{ address: PROBE, balance: parseEther('10') }];
+const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const multicall3Abi = parseAbi(['function getEthBalance(address addr) view returns (uint256 balance)']);
 const token = getAddress(arg('token') ?? PONS_TOKEN);
 
 await step(`swap 0.001 ETH for ${token} simulates through the router`, async () => {
@@ -116,6 +118,35 @@ if (!pons) {
       const got = BigInt(bal.data);
       if (got < v4.amountOutMinimum) throw new Error(`got ${got}, below the minimum ${v4.amountOutMinimum}`);
       return `${plan.summary}; the pool pays ${got} raw units against a same-block quote of ${quoted}${got === quoted ? ' (equal)' : ''}`;
+    });
+    if (launch.phase === PHASE.pool) await step(`Pons sell of the ${pons} just bought simulates in its Uniswap v4 pool`, async () => {
+      const buy = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE });
+      if (buy.tx.valueWei === 0n) throw new Error('this launch is paired with a token; the check only simulates ETH pairs');
+      const bal = encodeFunctionData({ abi: erc20Abi, functionName: 'balanceOf', args: [PROBE] });
+      const [first] = await client.simulateBlocks({ blocks: [{ stateOverrides: override, calls: [{ account: PROBE, to: buy.tx.to, data: buy.tx.data, value: buy.tx.valueWei }, { account: PROBE, to: getAddress(pons), data: bal }] }] });
+      const held = BigInt(first.calls[1].data);
+      // The probe holds nothing until the buy lands, so the plan reads a stand-in balance; the block below does the buy for real.
+      const holds = { ...client, readContract: (a) => (a.functionName === 'balanceOf' ? Promise.resolve(held) : client.readContract(a)) };
+      const sell = await planPonsSell(holds, { token: pons, amount: formatUnits(held, 18), from: PROBE });
+      const v4 = decodeV4Buy(sell.tx.data);
+      if (v4.zeroForOne || getAddress(v4.poolKey.hooks) !== found.hook) throw new Error('the sell is not token to ETH in the Pons pool');
+      const quoteCall = encodeFunctionData({ abi: v4QuoterAbi, functionName: 'quoteExactInputSingle', args: [{ poolKey: v4.poolKey, zeroForOne: false, exactAmount: v4.amountIn, hookData: '0x' }] });
+      const eth = encodeFunctionData({ abi: multicall3Abi, functionName: 'getEthBalance', args: [PROBE] });
+      const [block] = await client.simulateBlocks({ blocks: [{ stateOverrides: override, calls: [
+        { account: PROBE, to: buy.tx.to, data: buy.tx.data, value: buy.tx.valueWei },
+        ...sell.approvals.map((a) => ({ account: PROBE, to: a.to, data: a.data })),
+        { account: PROBE, to: UNISWAP_V4.quoter, data: quoteCall },
+        { account: PROBE, to: MULTICALL3, data: eth },
+        { account: PROBE, to: sell.tx.to, data: sell.tx.data },
+        { account: PROBE, to: MULTICALL3, data: eth },
+      ] }] });
+      const n = block.calls.length;
+      const sold = block.calls[n - 2];
+      if (sold.status !== 'success') throw new Error('the router reverted the sell');
+      const [quoted] = decodeFunctionResult({ abi: v4QuoterAbi, functionName: 'quoteExactInputSingle', data: block.calls[n - 4].data });
+      const got = BigInt(block.calls[n - 1].data) - BigInt(block.calls[n - 3].data);
+      if (got < v4.amountOutMinimum) throw new Error(`got ${got} wei, below the minimum ${v4.amountOutMinimum}`);
+      return `${sell.summary}; ${sell.approvals.length} approvals first; the pool pays ${formatEther(got)} ETH against a same-block quote of ${formatEther(quoted)}${got === quoted ? ' (equal)' : ''}`;
     });
     else await step(`Pons buy of 0.0005 ETH of ${pons} simulates on the curve`, async () => {
       const plan = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE });

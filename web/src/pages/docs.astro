@@ -111,7 +111,8 @@ const linkShape = `{
           <div><dt><code>niroad_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>. Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
           <div><dt><code>niroad_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.<span class="tooldefs__ask">Ask: “Approve the Uniswap router to spend 100 USDG.”</span></dd></div>
           <div><dt><code>niroad_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>. Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
-          <div><dt><code>niroad_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>. Picks the curve or, after graduation, the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
+          <div><dt><code>niroad_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>. Picks the curve or the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
+          <div><dt><code>niroad_draft_pons_sell</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the token to sell, <code>from</code> (required, it must hold the tokens and receives the proceeds), optional <code>slippagePercent</code>, <code>note</code>. Sells into the curve or the Uniswap v4 pool, and comes with the approvals it needs. Mainnet only.<span class="tooldefs__ask">Ask: “Sell 50,000 $NIROAD for ETH.”</span></dd></div>
           <div><dt><code>niroad_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.<span class="tooldefs__ask">Ask: “How much USDG is in my wallet?”</span></dd></div>
           <div><dt><code>niroad_read_draft</code></dt><dd>Decodes a Niroad link back into its fields.<span class="tooldefs__ask">Ask: “Check the draft you just made before I open it.”</span></dd></div>
           <div><dt><code>niroad_network</code></dt><dd>Reports the network, RPC, sign page and your limits.<span class="tooldefs__ask">Ask: “Which network are you on, and what are my limits?”</span></dd></div>
@@ -155,6 +156,12 @@ const linkShape = `{
           whoever signs. While a sold-out curve waits for its pool, Niroad refuses and says to try again in a minute.
         </p>
         <p>
+          Selling takes the same path backwards with <code>niroad_draft_pons_sell</code>. Niroad first checks the wallet holds
+          the tokens. On the curve it prices the sell with the curve's own math, fee and creator tax taken off the ETH paid out,
+          and drafts an approval of that exact amount for the curve. In a pool it prices the sell with the v4 Quoter and drafts
+          the two Permit2 approvals. The proceeds go to whoever signs.
+        </p>
+        <p>
           When you pay with a token rather than ETH, the trade needs an approval first. Niroad checks your current allowance and,
           if it is short, gives you an approval for that exact amount before the trade. A graduated pool paid in a token goes
           through Permit2, so that can be two approvals: the token to Permit2, then Permit2 to the router for that amount, which the trade uses up.
@@ -170,7 +177,7 @@ const linkShape = `{
           <li>It flags unlimited approvals and any call it cannot decode.</li>
           <li>Once you connect, it simulates the transaction from your address and estimates the network fee.</li>
           <li>For a swap, it confirms the Uniswap router, shows who receives the output, and puts a live quote next to the draft's minimum.</li>
-          <li>For a Pons buy, it confirms on the Pons factory that the contract is that token's bonding curve, or that the pool carries that factory's hook, and re-prices the buy.</li>
+          <li>For a Pons buy or sell, it confirms on the Pons factory that the contract is that token's bonding curve, or that the pool carries that factory's hook, and re-prices the trade.</li>
           <li>It refuses drafts for any chain other than Robinhood Chain and its testnet.</li>
         </ul>
         <p>It cannot tell you whether a contract is honest. A call it cannot decode is shown as a warning, and only you can decide whether you asked for it.</p>

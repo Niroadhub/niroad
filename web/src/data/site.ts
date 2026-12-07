@@ -78,6 +78,11 @@ export const tools = [
     yousee: 'The curve or pool, confirmed on the Pons factory, the price after fees, and who receives the tokens.',
   },
   {
+    name: 'niroad_draft_pons_sell',
+    does: 'Sells a Pons launch back for ETH or its stock-token pair, on its bonding curve or in its Uniswap v4 pool.',
+    yousee: 'What you sell, the least you get back after fees, the approvals it needs, and who receives the proceeds.',
+  },
+  {
     name: 'niroad_balance',
     does: 'Reads the ETH or token balance of a wallet.',
     yousee: 'Nothing. It only reads.',

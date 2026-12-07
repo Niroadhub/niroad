@@ -67,27 +67,37 @@ export const contracts = [
 ];
 
 export const lastCheck = {
-  block: '132410288',
-  at: '2026-12-07T16:58:15Z',
+  block: '132441502',
+  at: '2026-12-07T17:52:01Z',
   runs: [
     {
       title: 'Swap 0.001 ETH for PONS',
       detail: 'Uniswap v3, 0.3% pool',
-      block: '132410288',
+      block: '132441502',
       rows: [
-        ['Quote', '14.041830 PONS'],
-        ['Router returned', '14.041830 PONS'],
-        ['Minimum in the draft', '13.901412 PONS'],
+        ['Quote', '14.033754 PONS'],
+        ['Router returned', '14.033754 PONS'],
+        ['Minimum in the draft', '13.893416 PONS'],
       ],
     },
     {
       title: 'Buy 0.0005 ETH of $NIROAD',
       detail: 'In its Uniswap v4 pool from the Pons pool launch factory, with that factory\'s hook. Quote and buy ran in the same simulated block.',
-      block: '132410288',
+      block: '132441502',
       rows: [
-        ['Quote', '202,825.299020 NIROAD'],
-        ['Pool paid', '202,825.299020 NIROAD'],
-        ['Minimum in the draft', '200,797.046030 NIROAD'],
+        ['Quote', '244,524.827518 NIROAD'],
+        ['Pool paid', '244,524.827518 NIROAD'],
+        ['Minimum in the draft', '242,079.579243 NIROAD'],
+      ],
+    },
+    {
+      title: 'Sell that $NIROAD back for ETH',
+      detail: 'The tokens from the buy above, sold in the same pool after the two Permit2 approvals. Quote and sell ran in the same simulated block. The round trip kept 94.09% of the ETH: 3% came off each way.',
+      block: '132441502',
+      rows: [
+        ['Quote', '0.00047045 ETH'],
+        ['Pool paid', '0.00047045 ETH'],
+        ['Minimum in the draft', '0.0004657455 ETH'],
       ],
     },
     {
@@ -119,7 +129,7 @@ export const lastCheck = {
   ],
 };
 
-export const tests = { count: 21, files: ['server.test.js', 'trade.test.js'] };
+export const tests = { count: 25, files: ['server.test.js', 'trade.test.js'] };
 
 // Real transactions signed through Niroad, added by hand: { hash, what, date }.
 export const transactions: { hash: string; what: string; date: string }[] = [];

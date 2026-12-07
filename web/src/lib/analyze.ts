@@ -15,7 +15,7 @@ import {
   type PublicClient,
 } from 'viem';
 import type { Draft } from './draft';
-import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORIES, UNISWAP, UNISWAP_V4, decodeV4Buy, gapPercent, permit2Abi, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quoterAbi, routerAbi, v4QuoterAbi, type V4Buy } from './known';
+import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORIES, UNISWAP, UNISWAP_V4, decodeV4Buy, gapPercent, permit2Abi, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quotePonsSell, quoterAbi, routerAbi, v4QuoterAbi, type V4Buy } from './known';
 import { networks, type NetworkId } from '../data/site';
 
 export type Check = { state: 'ok' | 'warn' | 'pending' | 'info'; text: string };
@@ -64,6 +64,7 @@ type Decoded =
   | { kind: 'transferFrom'; from: `0x${string}`; to: `0x${string}`; raw: bigint }
   | { kind: 'swap'; tokenIn: `0x${string}`; tokenOut: `0x${string}`; fee: number; recipient: `0x${string}`; amountIn: bigint; minOut: bigint; unwrap: boolean; deadline: bigint }
   | { kind: 'ponsBuy'; quoteIn: bigint; minOut: bigint; recipient: `0x${string}` }
+  | { kind: 'ponsSell'; tokensIn: bigint; minOut: bigint; recipient: `0x${string}` }
   | ({ kind: 'poolBuy' } & V4Buy)
   | { kind: 'permit2Approve'; token: `0x${string}`; spender: `0x${string}`; raw: bigint; expiration: number }
   | { kind: 'unknown'; selector: string };
@@ -89,6 +90,10 @@ function decodeSwap(d: Draft): Decoded | null {
 function decodePonsBuy(d: Draft): Decoded | null {
   try {
     const call = decodeFunctionData({ abi: ponsCurveAbi, data: d.data });
+    if (call.functionName === 'sell') {
+      const [tokensIn, minOut, recipient] = call.args as [bigint, bigint, `0x${string}`];
+      return { kind: 'ponsSell', tokensIn, minOut, recipient };
+    }
     if (call.functionName !== 'buy') return null;
     const [quoteIn, minOut, recipient] = call.args as [bigint, bigint, `0x${string}`];
     return { kind: 'ponsBuy', quoteIn, minOut, recipient };
@@ -106,6 +111,7 @@ function decodeV4(d: Draft): Decoded | null {
   if (to === UNISWAP_V4.permit2) {
     try {
       const call = decodeFunctionData({ abi: permit2Abi, data: d.data });
+      if (call.functionName !== 'approve') return null;
       const [token, spender, raw, expiration] = call.args;
       return { kind: 'permit2Approve', token, spender, raw, expiration };
     } catch {
@@ -163,8 +169,12 @@ export function offlineReading(d: Draft): Reading {
   if (call.kind === 'ponsBuy') {
     return { action: 'Buy a token on a bonding curve', counterparty: { label: 'Curve', address: d.to }, checks: [], canSign: true };
   }
+  if (call.kind === 'ponsSell') {
+    return { action: 'Sell a token on a bonding curve', counterparty: { label: 'Curve', address: d.to }, checks: [], canSign: true };
+  }
   if (call.kind === 'poolBuy') {
-    return { action: 'Buy a token in a Uniswap v4 pool', counterparty: { label: 'Router', address: d.to }, checks: [], canSign: true };
+    const takesEth = (call.zeroForOne ? call.poolKey.currency1 : call.poolKey.currency0) === zeroAddress;
+    return { action: takesEth ? 'Sell a token in a Uniswap v4 pool' : 'Buy a token in a Uniswap v4 pool', counterparty: { label: 'Router', address: d.to }, checks: [], canSign: true };
   }
   if (call.kind === 'permit2Approve') {
     return { action: 'Allow spending through Permit2', counterparty: { label: 'Spender', address: call.spender }, checks: [], canSign: true };
@@ -264,36 +274,106 @@ async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
   }
 }
 
-async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'poolBuy' }>, reading: Reading, checks: Check[]) {
+async function readPonsSell(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'ponsSell' }>, reading: Reading, checks: Check[], signer?: `0x${string}`): Promise<boolean> {
+  let pending = false;
+  const launch = d.subject ? (await findPonsLaunch(client, d.subject))?.launch : null;
+  if (!launch || !same(launch.curve, d.to)) {
+    reading.action = 'Call sell on an unrecognised contract';
+    checks.push({ state: 'warn', text: 'Niroad could not confirm on the Pons factory that this contract is the bonding curve of a Pons launch. Do not sign unless you know it.' });
+    return pending;
+  }
+  const ethPair = launch.pairToken === zeroAddress;
+  const [getMeta, tokenMetaRead] = await Promise.all([ethPair ? { symbol: 'ETH', decimals: 18 } : tokenMeta(client, launch.pairToken), tokenMeta(client, launch.token)]);
+  if (!getMeta || !tokenMetaRead) {
+    checks.push({ state: 'warn', text: 'The launch token or its pair asset does not answer like a token.' });
+    return pending;
+  }
+  reading.action = `Sell ${units(b.tokensIn, tokenMetaRead)} for at least ${units(b.minOut, getMeta)}`;
+  reading.amount = units(b.tokensIn, tokenMetaRead);
+  checks.push({ state: 'ok', text: `This is the bonding curve of ${tokenMetaRead.symbol} (${launch.token}), confirmed on the Pons factory.` });
+  if (launch.phase !== 0) checks.push({ state: 'warn', text: `${tokenMetaRead.symbol} has left its bonding curve. A sell here would fail; it sells in its pool now.` });
+  if (BigInt(d.value) > 0n) checks.push({ state: 'warn', text: 'A sell attaches no ETH, but this draft does. Do not sign this.' });
+  const seller = signer ?? d.from;
+  checks.push(same(b.recipient, seller)
+    ? { state: 'ok', text: `The ${getMeta.symbol} goes to ${signer ? 'your wallet' : 'the expected signer'}.` }
+    : { state: 'warn', text: `The ${getMeta.symbol} goes to ${b.recipient}${seller ? `, not to ${signer ? 'your wallet' : 'the expected signer'}` : ''}.` });
+  if (seller) {
+    const allowed = await client.readContract({ address: launch.token, abi: erc20Abi, functionName: 'allowance', args: [seller, d.to] }).catch(() => null);
+    pending = allowed !== null && allowed < b.tokensIn;
+    if (allowed !== null) checks.push(allowed >= b.tokensIn
+      ? { state: 'ok', text: `The curve may already take this ${tokenMetaRead.symbol}.` }
+      : { state: 'info', text: `Sign the approval link that came with this draft first. Until then the curve cannot take the ${tokenMetaRead.symbol} and the sell would fail.` });
+  }
+
+  const read = (functionName: any) => client.readContract({ address: d.to, abi: ponsCurveAbi, functionName } as any) as Promise<any>;
+  try {
+    const [reserves, feeBps, creatorTaxBps, ready] = await Promise.all([read('getReserves'), read('feeBps'), read('creatorTaxBps'), read('readyToGraduate')]);
+    if (ready) checks.push({ state: 'warn', text: 'The curve has sold out and is waiting to graduate. Sells are closed until its pool opens.' });
+    const quote = quotePonsSell({ tokensIn: b.tokensIn, quoteReserve: reserves[0], tokenReserve: reserves[1], feeBps, creatorTaxBps });
+    const gap = gapPercent(quote, b.minOut);
+    const tax = Number(feeBps + creatorTaxBps) / 100;
+    checks.push(gap > 5
+      ? { state: 'warn', text: `The curve pays ${units(quote, getMeta)} right now. The draft accepts as little as ${gap.toFixed(1)}% less.` }
+      : gap < 0
+        ? { state: 'warn', text: `The curve pays ${units(quote, getMeta)} right now, below the draft's minimum. The sell would revert.` }
+        : { state: 'ok', text: `The curve pays ${units(quote, getMeta)} right now, after ${tax}% in fees and creator tax. The draft accepts at most ${gap.toFixed(1)}% less.` });
+  } catch {
+    checks.push({ state: 'warn', text: 'Niroad could not read the curve reserves to check the price.' });
+  }
+  return pending;
+}
+
+async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'poolBuy' }>, reading: Reading, checks: Check[], signer?: `0x${string}`): Promise<boolean> {
+  let pending = false;
   const pay = b.zeroForOne ? b.poolKey.currency0 : b.poolKey.currency1;
   const get = b.zeroForOne ? b.poolKey.currency1 : b.poolKey.currency0;
   const payEth = pay === zeroAddress;
-  const [payMeta, getMeta] = await Promise.all([payEth ? { symbol: 'ETH', decimals: 18 } : tokenMeta(client, pay), tokenMeta(client, get)]);
+  const eth = { symbol: 'ETH', decimals: 18 };
+  const [payMeta, getMeta] = await Promise.all([payEth ? eth : tokenMeta(client, pay), get === zeroAddress ? eth : tokenMeta(client, get)]);
   if (!payMeta || !getMeta) {
     checks.push({ state: 'warn', text: 'One side of this pool does not answer like a token. Do not sign unless you expected it.' });
-    return;
+    return pending;
   }
-  reading.action = `Buy at least ${units(b.amountOutMinimum, getMeta)} for ${units(b.amountIn, payMeta)}`;
+  // A buy takes the Pons token out of the pool; a sell pays it in. Whichever side Pons launched, paired with the other, is the token.
+  let found = await findPonsLaunch(client, get);
+  let selling = false;
+  if (!found || !same(found.launch.pairToken, pay)) {
+    const other = await findPonsLaunch(client, pay);
+    if (other && same(other.launch.pairToken, get)) [found, selling] = [other, true];
+  }
+  const [token, tokenM, what] = selling ? [pay, payMeta, 'sell' as const] : [get, getMeta, 'buy' as const];
+  reading.action = selling
+    ? `Sell ${units(b.amountIn, payMeta)} for at least ${units(b.amountOutMinimum, getMeta)}`
+    : `Buy at least ${units(b.amountOutMinimum, getMeta)} for ${units(b.amountIn, payMeta)}`;
   reading.amount = units(b.amountIn, payMeta);
   checks.push({ state: 'ok', text: `The router is the Uniswap Universal Router at ${UNISWAP_V4.universalRouter}, the address in the Pons docs for Robinhood Chain.` });
 
   // The pool must be the one Pons opened for this token: same pair, fee, spacing and the Pons hook.
-  const found = await findPonsLaunch(client, get);
   const launch = found?.launch;
-  const isPons = !!found && !!launch && same(b.poolKey.hooks, found.hook) && same(launch.pairToken, pay)
+  const isPons = !!found && !!launch && same(b.poolKey.hooks, found.hook)
     && Number(launch.poolFee) === b.poolKey.fee && Number(launch.tickSpacing) === b.poolKey.tickSpacing;
   if (!isPons) {
-    checks.push({ state: 'warn', text: `Niroad could not confirm on a Pons factory that this is the Pons pool of ${getMeta.symbol}. Do not sign unless you know this pool.` });
+    checks.push({ state: 'warn', text: `Niroad could not confirm on a Pons factory that this is the Pons pool of ${tokenM.symbol}. Do not sign unless you know this pool.` });
   } else {
-    checks.push({ state: 'ok', text: `This is the Uniswap v4 pool of ${getMeta.symbol} (${get}), with the Pons hook, confirmed on the Pons factory.` });
-    if (launch.phase !== 2) checks.push({ state: 'warn', text: `${getMeta.symbol} has no open pool yet. The buy would fail.` });
-    if (d.subject && !same(d.subject, get)) checks.push({ state: 'warn', text: `The agent said this buy was for ${d.subject}, but the pool sells ${get}.` });
+    checks.push({ state: 'ok', text: `This is the Uniswap v4 pool of ${tokenM.symbol} (${token}), with the Pons hook, confirmed on the Pons factory.` });
+    if (launch.phase !== 2) checks.push({ state: 'warn', text: `${tokenM.symbol} has no open pool yet. The ${what} would fail.` });
+    if (d.subject && !same(d.subject, token)) checks.push({ state: 'warn', text: `The agent said this ${what} was for ${d.subject}, but the pool trades ${token}.` });
   }
   const consistent = same(b.settleCurrency, pay) && same(b.takeCurrency, get) && b.settleAmount === b.amountIn && b.takeMin === b.amountOutMinimum;
   if (!consistent) checks.push({ state: 'warn', text: 'The amounts paid and taken do not match the swap itself. Do not sign this.' });
   if (payEth ? BigInt(d.value) !== b.amountIn : BigInt(d.value) > 0n) checks.push({ state: 'warn', text: 'The ETH attached does not match what the swap pays. Do not sign this.' });
   checks.push({ state: 'ok', text: `The ${getMeta.symbol} goes to the wallet that signs, which is you. This router call has no other recipient.` });
-  if (!payEth) checks.push({ state: 'info', text: `The router takes the ${payMeta.symbol} through Permit2, so it needs the approval links that came with this draft.` });
+  if (!payEth) {
+    const owner = signer ?? d.from;
+    const [erc, p2] = owner ? await Promise.all([
+      client.readContract({ address: pay, abi: erc20Abi, functionName: 'allowance', args: [owner, UNISWAP_V4.permit2] }).catch(() => null),
+      client.readContract({ address: UNISWAP_V4.permit2, abi: permit2Abi, functionName: 'allowance', args: [owner, pay, UNISWAP_V4.universalRouter] }).catch(() => null),
+    ]) : [null, null];
+    pending = erc !== null && p2 !== null && (erc < b.amountIn || p2[0] < b.amountIn || p2[1] <= Date.now() / 1000);
+    checks.push(erc !== null && p2 !== null && !pending
+      ? { state: 'ok', text: `The router may already take this ${payMeta.symbol} through Permit2.` }
+      : { state: 'info', text: `The router takes the ${payMeta.symbol} through Permit2. Sign the approval links that came with this draft first.` });
+  }
 
   try {
     const { result } = await client.simulateContract({
@@ -311,7 +391,8 @@ async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
   } catch {
     checks.push({ state: 'warn', text: 'The Uniswap v4 quoter returned no price for this pool.' });
   }
-  deadlineCheck(b.deadline, 'buy', checks);
+  deadlineCheck(b.deadline, what, checks);
+  return pending;
 }
 
 async function readPermit2Approve(client: PublicClient, a: Extract<Decoded, { kind: 'permit2Approve' }>, reading: Reading, checks: Check[]) {
@@ -322,7 +403,7 @@ async function readPermit2Approve(client: PublicClient, a: Extract<Decoded, { ki
   reading.amount = unlimited ? 'Unlimited' : amount;
   checks.push({ state: 'ok', text: `Permit2 at ${UNISWAP_V4.permit2} is Uniswap's approval contract. This sets what one app may take through it.` });
   checks.push(same(a.spender, UNISWAP_V4.universalRouter)
-    ? { state: 'ok', text: 'The app is the Uniswap Universal Router. Approvals like this come before a Uniswap v4 buy paid in a token.' }
+    ? { state: 'ok', text: 'The app is the Uniswap Universal Router. Approvals like this come before a Uniswap v4 trade paid in a token, such as a buy with a stock token or a sell.' }
     : { state: 'warn', text: `The app is ${a.spender}, not the Uniswap Universal Router. Sign only if you know it.` });
   if (unlimited) checks.push({ state: 'warn', text: 'This is an unlimited approval. That app can take every unit of this token you hold through Permit2.' });
   checks.push(a.expiration >= 2 ** 48 - 1
@@ -331,7 +412,7 @@ async function readPermit2Approve(client: PublicClient, a: Extract<Decoded, { ki
 }
 
 // Niroad drafts trades with no time limit. Links from older versions, or other agents, may still carry one.
-function deadlineCheck(deadline: bigint, what: 'swap' | 'buy', checks: Check[]) {
+function deadlineCheck(deadline: bigint, what: 'swap' | 'buy' | 'sell', checks: Check[]) {
   if (deadline >= 1n << 255n) {
     checks.push({ state: 'info', text: `The ${what} has no time limit.` });
     return;
@@ -356,6 +437,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
 
   try {
     const call = decodeCall(d);
+    let approvalPending = false;
     if (call.kind === 'native') {
       const contract = await isContract(client, d.to);
       checks.push(contract
@@ -365,8 +447,10 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
       await readSwap(client, d, call, reading, checks, signer);
     } else if (call.kind === 'ponsBuy') {
       await readPonsBuy(client, d, call, reading, checks, signer);
+    } else if (call.kind === 'ponsSell') {
+      approvalPending = await readPonsSell(client, d, call, reading, checks, signer);
     } else if (call.kind === 'poolBuy') {
-      await readPoolBuy(client, d, call, reading, checks);
+      approvalPending = await readPoolBuy(client, d, call, reading, checks, signer);
     } else if (call.kind === 'permit2Approve') {
       await readPermit2Approve(client, call, reading, checks);
     } else if (call.kind === 'unknown') {
@@ -406,7 +490,9 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
         ]);
         checks.push({ state: 'ok', text: `It simulates cleanly from ${signer ? 'your wallet' : 'the expected signer'}. Network fee about ${Number(formatEther(gas * price)).toLocaleString('en-US', { maximumSignificantDigits: 2 })} ETH.` });
       } catch (err: any) {
-        checks.push({ state: 'warn', text: `It would fail if sent now: ${err?.shortMessage ?? 'the simulation reverted'}.` });
+        checks.push(approvalPending
+          ? { state: 'info', text: 'It cannot be simulated until the approval links before it are signed. Sign those, then open this link again to check it.' }
+          : { state: 'warn', text: `It would fail if sent now: ${err?.shortMessage ?? 'the simulation reverted'}.` });
       }
     } else {
       checks.push({ state: 'pending', text: 'Connect your wallet to simulate it from your address.' });

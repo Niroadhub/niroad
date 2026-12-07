@@ -53,6 +53,7 @@ export const ponsFactoryAbi = parseAbi([
 
 export const ponsCurveAbi = parseAbi([
   'function buy(uint256 quoteIn, uint256 minTokensOut, address recipient) payable returns (uint256 tokensOut)',
+  'function sell(uint256 tokensIn, uint256 minQuoteOut, address recipient) returns (uint256 quoteOut)',
   'function getReserves() view returns (uint256 quoteReserve, uint256 tokenReserve)',
   'function sellableTokens() view returns (uint256)',
   'function feeBps() view returns (uint256)',
@@ -93,8 +94,8 @@ export function ponsPoolKey(launch, hook = PONS.hook) {
   return { currency0, currency1, fee: Number(launch.poolFee), tickSpacing: Number(launch.tickSpacing), hooks: hook };
 }
 
-/** One exact-input swap through the Universal Router. The router pays the signer, so there is no recipient to set. */
-export function encodeV4Buy({ key, zeroForOne, amountIn, minOut, deadline }) {
+/** One exact-input swap through the Universal Router, either direction. The router pays the signer, so there is no recipient to set. */
+export function encodeV4Swap({ key, zeroForOne, amountIn, minOut, deadline }) {
   const [payCurrency, getCurrency] = zeroForOne ? [key.currency0, key.currency1] : [key.currency1, key.currency0];
   const params = [
     encodeAbiParameters(exactInSingle, [{ poolKey: key, zeroForOne, amountIn, amountOutMinimum: minOut, maxHopSlippage: 0n, hookData: '0x' }]),
@@ -106,6 +107,8 @@ export function encodeV4Buy({ key, zeroForOne, amountIn, minOut, deadline }) {
 }
 
 /** Reads back what encodeV4Buy wrote, or null for any other Universal Router call. */
+export const encodeV4Buy = encodeV4Swap;
+
 export function decodeV4Buy(data) {
   try {
     const { args } = decodeFunctionData({ abi: universalRouterAbi, data });
@@ -230,6 +233,13 @@ export function quotePonsBuy({ quoteIn, quoteReserve, tokenReserve, feeBps, crea
   return { tokensOut, partial, fees };
 }
 
+/** The curve's sell math (Pons docs, developers/trading): fees come off the quote paid out, and there is no snipe tax. */
+export function quotePonsSell({ tokensIn, quoteReserve, tokenReserve, feeBps, creatorTaxBps }) {
+  const gross = (tokensIn * quoteReserve) / (tokenReserve + tokensIn);
+  const fees = (gross * feeBps) / BPS + (gross * creatorTaxBps) / BPS;
+  return { quoteOut: gross - fees, fees };
+}
+
 /** Asks each known Pons factory for the token's launch. Returns the launch and the factory's hook, or null. */
 export async function findPonsLaunch(client, token) {
   for (const stack of PONS_FACTORIES) {
@@ -318,21 +328,7 @@ async function planPonsPoolBuy(client, { launch, hook, amount, slip, from, deadl
 
   // An ERC-20 pair is paid through Permit2: the token approves Permit2, then Permit2 lets the router
   // pull this exact amount. The buy uses it up.
-  const approvals = [];
-  if (!ethPair) {
-    const owner = getAddress(from);
-    const erc = await allowanceOf(client, pay, owner, UNISWAP_V4.permit2);
-    if (erc < amountIn) approvals.push({ ...approval(pay, UNISWAP_V4.permit2, amountIn), note: `Lets Permit2 move ${amount} ${payInfo.symbol} for the buy in the last link.` });
-    const [p2Amount, p2Expiry] = await client.readContract({ address: UNISWAP_V4.permit2, abi: permit2Abi, functionName: 'allowance', args: [owner, pay, UNISWAP_V4.universalRouter] });
-    if (p2Amount < amountIn || Number(p2Expiry) <= Math.floor(Date.now() / 1000)) {
-      approvals.push({
-        to: UNISWAP_V4.permit2,
-        valueWei: 0n,
-        data: encodeFunctionData({ abi: permit2Abi, functionName: 'approve', args: [pay, UNISWAP_V4.universalRouter, amountIn, PERMIT2_NO_EXPIRY] }),
-        note: `Lets the Uniswap router take ${amount} ${payInfo.symbol} through Permit2. The buy uses it up.`,
-      });
-    }
-  }
+  const approvals = ethPair ? [] : await permit2Approvals(client, { token: pay, owner: from, amount: amountIn, label: `${amount} ${payInfo.symbol}`, what: 'buy' });
 
   return {
     tx: { to: UNISWAP_V4.universalRouter, valueWei: ethPair ? amountIn : 0n, data },
@@ -348,6 +344,95 @@ async function planPonsPoolBuy(client, { launch, hook, amount, slip, from, deadl
       partial: false,
       taxBps: 100 + Number(launch.creatorTaxBps),
     },
+  };
+}
+
+/** The approvals a Universal Router trade paid in a token needs: the token to Permit2, then Permit2 to the router, each for the exact amount. */
+async function permit2Approvals(client, { token, owner, amount, label, what }) {
+  const approvals = [];
+  const signer = getAddress(owner);
+  const erc = await allowanceOf(client, token, signer, UNISWAP_V4.permit2);
+  if (erc < amount) approvals.push({ ...approval(token, UNISWAP_V4.permit2, amount), note: `Lets Permit2 move ${label} for the ${what} in the last link.` });
+  const [p2Amount, p2Expiry] = await client.readContract({ address: UNISWAP_V4.permit2, abi: permit2Abi, functionName: 'allowance', args: [signer, token, UNISWAP_V4.universalRouter] });
+  if (p2Amount < amount || Number(p2Expiry) <= Math.floor(Date.now() / 1000)) {
+    approvals.push({
+      to: UNISWAP_V4.permit2,
+      valueWei: 0n,
+      data: encodeFunctionData({ abi: permit2Abi, functionName: 'approve', args: [getAddress(token), UNISWAP_V4.universalRouter, amount, PERMIT2_NO_EXPIRY] }),
+      note: `Lets the Uniswap router take ${label} through Permit2. The ${what} uses it up.`,
+    });
+  }
+  return approvals;
+}
+
+/**
+ * Sells a Pons launch back for its pair asset: into the bonding curve while it is open, or in its Uniswap v4
+ * pool. The seller must be named: the curve pays `recipient`, and the balance and approvals are read for it.
+ */
+export async function planPonsSell(client, { token, amount, slippagePercent, from, deadline }) {
+  const slip = slippageBps(slippagePercent);
+  const found = await findPonsLaunch(client, token);
+  if (!found) {
+    throw new Error('This token was not launched by a Pons factory Niroad knows: the v2 factory or the newer pool launch factory. Older Pons stacks are not supported.');
+  }
+  const { launch, hook } = found;
+  const seller = getAddress(from);
+  const tokenAddr = getAddress(launch.token);
+  const ethPair = launch.pairToken === zeroAddress;
+  const pay = ethPair ? 'ETH' : getAddress(launch.pairToken);
+  const [tokenInfo, getInfo, balance] = await Promise.all([
+    assetInfo(client, tokenAddr),
+    assetInfo(client, pay),
+    client.readContract({ address: tokenAddr, abi: erc20Abi, functionName: 'balanceOf', args: [seller] }),
+  ]);
+  const tokensIn = parseUnits(amount, tokenInfo.decimals);
+  if (tokensIn === 0n) throw new Error('amount must be more than zero.');
+  if (balance < tokensIn) throw new Error(`${seller} holds ${fmt(balance, tokenInfo.decimals)} ${tokenInfo.symbol}, less than the ${amount} to sell.`);
+
+  if (launch.phase === PHASE.swept) throw new Error('This curve sold out and its Uniswap v4 pool is not open yet. Selling resumes in the pool. Try again in a minute.');
+  if (launch.phase === PHASE.pool) {
+    const key = ponsPoolKey(launch, hook);
+    const zeroForOne = key.currency0 === tokenAddr;
+    let out;
+    try {
+      const { result } = await client.simulateContract({
+        address: UNISWAP_V4.quoter,
+        abi: v4QuoterAbi,
+        functionName: 'quoteExactInputSingle',
+        args: [{ poolKey: key, zeroForOne, exactAmount: tokensIn, hookData: '0x' }],
+      });
+      out = result[0];
+    } catch {
+      throw new Error(`The Uniswap v4 pool for ${tokenInfo.symbol} did not quote this sell. It may be too large for the pool.`);
+    }
+    if (out === 0n) throw new Error(`The Uniswap v4 pool for ${tokenInfo.symbol} quotes nothing for this amount.`);
+    const minOut = floor(out, slip);
+    return {
+      tx: { to: UNISWAP_V4.universalRouter, valueWei: 0n, data: encodeV4Swap({ key, zeroForOne, amountIn: tokensIn, minOut, deadline: deadline ?? NO_DEADLINE }) },
+      approvals: await permit2Approvals(client, { token: tokenAddr, owner: seller, amount: tokensIn, label: `${amount} ${tokenInfo.symbol}`, what: 'sell' }),
+      approveKnown: true,
+      venue: 'pool',
+      summary: `sell ${amount} ${tokenInfo.symbol} for at least ${fmt(minOut, getInfo.decimals)} ${getInfo.symbol} in its Uniswap v4 pool`,
+      quote: { out: fmt(out, getInfo.decimals), min: fmt(minOut, getInfo.decimals), symbol: getInfo.symbol, sellSymbol: tokenInfo.symbol, taxBps: 100 + Number(launch.creatorTaxBps) },
+    };
+  }
+  if (launch.phase !== PHASE.curve) throw new Error('This launch is in a recovery state on Pons. Niroad will not draft a sell for it.');
+
+  const curve = getAddress(launch.curve);
+  const read = (functionName) => client.readContract({ address: curve, abi: ponsCurveAbi, functionName });
+  const [ready, reserves, feeBps, creatorTaxBps] = await Promise.all([read('readyToGraduate'), read('getReserves'), read('feeBps'), read('creatorTaxBps')]);
+  if (ready) throw new Error('This curve is sold out and waiting to graduate. Sells are closed until it opens in its Uniswap v4 pool.');
+  const q = quotePonsSell({ tokensIn, quoteReserve: reserves[0], tokenReserve: reserves[1], feeBps, creatorTaxBps });
+  if (q.quoteOut <= 0n) throw new Error(`The curve pays nothing for ${amount} ${tokenInfo.symbol}.`);
+  const minOut = floor(q.quoteOut, slip);
+  const allowed = await allowanceOf(client, tokenAddr, seller, curve);
+  return {
+    tx: { to: curve, valueWei: 0n, data: encodeFunctionData({ abi: ponsCurveAbi, functionName: 'sell', args: [tokensIn, minOut, seller] }) },
+    approvals: allowed < tokensIn ? [{ ...approval(tokenAddr, curve, tokensIn), note: `Lets the Pons curve take the ${amount} ${tokenInfo.symbol} you sell in the last link.` }] : [],
+    approveKnown: true,
+    venue: 'curve',
+    summary: `sell ${amount} ${tokenInfo.symbol} for at least ${fmt(minOut, getInfo.decimals)} ${getInfo.symbol} on the Pons curve`,
+    quote: { out: fmt(q.quoteOut, getInfo.decimals), min: fmt(minOut, getInfo.decimals), symbol: getInfo.symbol, sellSymbol: tokenInfo.symbol, taxBps: Number(feeBps + creatorTaxBps) },
   };
 }
 

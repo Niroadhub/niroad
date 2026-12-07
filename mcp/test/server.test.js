@@ -24,13 +24,14 @@ async function connect(env = {}) {
 const textOf = (res) => res.content.map((c) => c.text).join('\n');
 const linkOf = (res) => textOf(res).split('\n').find((l) => l.startsWith('https://'));
 
-test('lists the seven tools', async () => {
+test('lists the eight tools', async () => {
   const client = await connect();
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
     'niroad_balance',
     'niroad_draft_call',
     'niroad_draft_pons_buy',
+    'niroad_draft_pons_sell',
     'niroad_draft_swap',
     'niroad_draft_transfer',
     'niroad_network',
@@ -114,6 +115,9 @@ test('swap and Pons tools refuse on testnet without touching the chain', async (
   const buy = await client.callTool({ name: 'niroad_draft_pons_buy', arguments: { token: CONTRACT, amount: '0.01', from: RECIPIENT } });
   assert.ok(buy.isError);
   assert.match(textOf(buy), /mainnet only/);
+  const sell = await client.callTool({ name: 'niroad_draft_pons_sell', arguments: { token: CONTRACT, amount: '100', from: RECIPIENT } });
+  assert.ok(sell.isError);
+  assert.match(textOf(sell), /mainnet only/);
   await client.close();
 });
 

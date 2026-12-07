@@ -45,6 +45,8 @@ export const ponsFactoryAbi = parseAbi([
 
 export const ponsCurveAbi = parseAbi([
   'function buy(uint256 quoteIn, uint256 minTokensOut, address recipient) payable returns (uint256 tokensOut)',
+  'function sell(uint256 tokensIn, uint256 minQuoteOut, address recipient) returns (uint256 quoteOut)',
+  'function readyToGraduate() view returns (bool)',
   'function getReserves() view returns (uint256 quoteReserve, uint256 tokenReserve)',
   'function sellableTokens() view returns (uint256)',
   'function feeBps() view returns (uint256)',
@@ -63,6 +65,12 @@ export function quotePonsBuy(q: { quoteIn: bigint; quoteReserve: bigint; tokenRe
   return out > q.sellable ? q.sellable : out;
 }
 
+/** The curve's sell math (Pons docs, developers/trading): fees come off the quote paid out, and there is no snipe tax. */
+export function quotePonsSell(q: { tokensIn: bigint; quoteReserve: bigint; tokenReserve: bigint; feeBps: bigint; creatorTaxBps: bigint }) {
+  const gross = (q.tokensIn * q.quoteReserve) / (q.tokenReserve + q.tokensIn);
+  return gross - (gross * q.feeBps) / BPS - (gross * q.creatorTaxBps) / BPS;
+}
+
 /** How far below the live quote a minimum sits, in percent. */
 export function gapPercent(quote: bigint, min: bigint) {
   if (quote === 0n) return 0;
@@ -75,7 +83,10 @@ export const v4QuoterAbi = parseAbi([
   'function quoteExactInputSingle(QuoteExactSingleParams params) returns (uint256 amountOut, uint256 gasEstimate)',
 ]);
 export const universalRouterAbi = parseAbi(['function execute(bytes commands, bytes[] inputs, uint256 deadline) payable']);
-export const permit2Abi = parseAbi(['function approve(address token, address spender, uint160 amount, uint48 expiration)']);
+export const permit2Abi = parseAbi([
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+  'function allowance(address owner, address token, address spender) view returns (uint160 amount, uint48 expiration, uint48 nonce)',
+]);
 
 const poolKeyTuple = { type: 'tuple', components: [{ name: 'currency0', type: 'address' }, { name: 'currency1', type: 'address' }, { name: 'fee', type: 'uint24' }, { name: 'tickSpacing', type: 'int24' }, { name: 'hooks', type: 'address' }] } as const;
 const exactInSingle = [{ type: 'tuple', components: [{ ...poolKeyTuple, name: 'poolKey' }, { name: 'zeroForOne', type: 'bool' }, { name: 'amountIn', type: 'uint128' }, { name: 'amountOutMinimum', type: 'uint128' }, { name: 'maxHopSlippage', type: 'uint256' }, { name: 'hookData', type: 'bytes' }] }] as const;

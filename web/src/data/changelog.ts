@@ -5,6 +5,18 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-08',
+    title: 'Sell through Niroad',
+    items: [
+      'A new tool, niroad_draft_pons_sell, drafts a sell of a Pons launch, $NIROAD included, back for ETH or its stock-token pair. It checks the wallet holds the tokens first.',
+      'On a bonding curve it sells into the curve with one approval. In a Uniswap v4 pool it sells through the Universal Router with the two Permit2 approvals.',
+      'The sign page reads sells too: it confirms the curve or pool on the Pons factory, re-prices the sell and says which approval to sign first.',
+      'The mainnet check now sells back the $NIROAD it buys, in the same simulated block. The round trip kept 94.09% of the ETH, 3% off each way.',
+    ],
+  },
+  {
+    commit: '3f444d7',
+    date: '2026-12-08',
+    time: '00:12',
     title: 'Buy on Pons',
     items: ['The Buy on Pons button on the home page and the token page opens the $NIROAD page on Pons.'],
   },
