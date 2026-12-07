@@ -13,12 +13,36 @@ const listeners = new Set<(s: ScrollState) => void>();
 export type ScrollState = { y: number; velocity: number; progress: number };
 const state: ScrollState = { y: 0, velocity: 0, progress: 0 };
 
+let anchorsBound = false;
+
+// Same-page "#section" links. Lenis and the view-transition router both try to handle them and
+// cancel each other out after the first jump, so one handler owns them, ahead of both.
+// Links marked data-own-anchor (the footer's "Sign here." on /sign) keep their page's own handler.
+function bindAnchors() {
+  if (anchorsBound) return;
+  anchorsBound = true;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+    if (!a || a.hasAttribute('data-own-anchor') || a.hash.length < 2 || a.hash.startsWith('#d=')) return;
+    const target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!target) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    history.pushState(history.state, '', a.hash);
+    scrollToTarget(target);
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }, true);
+}
+
 export function initScroll() {
+  bindAnchors();
   if (lenis || prefersReducedMotion()) {
     if (!lenis) addEventListener('scroll', nativeTick, { passive: true });
     return;
   }
-  lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, touchMultiplier: 1.2, anchors: true });
+  lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, touchMultiplier: 1.2, anchors: false });
   lenis.on('scroll', (l: Lenis) => {
     state.y = l.scroll;
     state.velocity = l.velocity;
@@ -52,7 +76,7 @@ export function resetScroll() {
   state.velocity = 0;
 }
 export function scrollToTarget(target: string | HTMLElement | number) {
-  if (lenis) lenis.scrollTo(target, { duration: 1.4, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  if (lenis) lenis.scrollTo(target, { duration: 1.1, easing: (t) => 1 - Math.pow(1 - t, 4), offset: typeof target === 'number' ? 0 : -16 });
   else if (typeof target === 'number') scrollTo({ top: target });
   else (typeof target === 'string' ? document.querySelector(target) : target)?.scrollIntoView();
 }

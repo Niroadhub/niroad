@@ -37,6 +37,10 @@ const reachable = await step('chain id is 4663', async () => {
   const id = await client.getChainId();
   if (id !== 4663) throw new Error(`got ${id}`);
 });
+if (reachable) {
+  const block = await client.getBlock();
+  console.log(`INFO  block ${block.number} at ${new Date(Number(block.timestamp) * 1000).toISOString()}`);
+}
 if (!reachable) {
   console.log('\nThe RPC did not answer. Check COSIGN_RPC_URL in mcp/.env.local.');
   process.exit(1);

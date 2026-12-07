@@ -10,7 +10,7 @@ const external = [
 ---
 <footer class="footer">
   <div class="wrap">
-    <a href={signHref} class="footer__sign">
+    <a href={signHref} class="footer__sign" data-own-anchor={signHref.startsWith('#') ? '' : undefined}>
       <span class="footer__sign-text">Sign here.</span>
       <svg class="footer__stroke" viewBox="0 0 600 140" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
         <path pathLength="1" d="M12 96 C 34 46, 70 18, 82 52 S 62 122, 98 102 S 140 40, 152 68 S 142 112, 172 98 C 192 88, 200 62, 216 64 C 234 66, 212 108, 238 102 C 264 96, 270 52, 292 54 C 314 56, 298 104, 324 100 C 352 96, 354 60, 374 62 C 394 64, 382 100, 406 98 C 432 96, 444 72, 472 74 C 500 76, 522 88, 588 70" />
