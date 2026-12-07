@@ -15,6 +15,7 @@ import {
 } from 'viem';
 import { loadConfig, makeClient } from './network.js';
 import { checkPolicy, decodeDraft, draftLink, payloadFromLink, DRAFT_VERSION } from './draft.js';
+import { planPonsBuy, planSwap, requireMainnet } from './trade.js';
 
 const config = loadConfig();
 const client = makeClient(config.network);
@@ -40,7 +41,7 @@ async function tokenInfo(token) {
   return { symbol, decimals };
 }
 
-function buildDraft({ to, valueWei, data, from, note, expiresInMinutes }) {
+function buildDraft({ to, valueWei, data, from, subject, note, expiresInMinutes }) {
   const now = Math.floor(Date.now() / 1000);
   return {
     v: DRAFT_VERSION,
@@ -49,6 +50,7 @@ function buildDraft({ to, valueWei, data, from, note, expiresInMinutes }) {
     value: valueWei.toString(),
     data,
     ...(from ? { from: getAddress(from) } : {}),
+    ...(subject ? { subject: getAddress(subject) } : {}),
     ...(note ? { note } : {}),
     agent: 'Cosign MCP',
     createdAt: now,
@@ -214,6 +216,91 @@ server.registerTool(
   },
 );
 
+const asset = z.union([z.literal('ETH'), address]);
+
+// An ERC-20 spend needs an approval first. That is a second draft, signed before the trade.
+function tradeHandoff(plan, draft, { from, expiresInMinutes }, extra) {
+  const link = draftLink(config.signUrl, draft);
+  const lines = [`Draft ready: ${plan.summary}`, ...extra, `Network: ${config.network.name} (chain ${config.network.id})`, `Expires: ${new Date(draft.expiresAt * 1000).toISOString()}`, ''];
+  lines.push('Nothing has been sent.');
+  if (plan.approve) {
+    const approveDraft = buildDraft({ ...plan.approve, from, note: 'Approval for the trade in the next link. It covers this amount only.', expiresInMinutes });
+    lines.push(
+      plan.approveKnown
+        ? 'The wallet has not approved this amount yet, so there are two links. The user signs the approval first, then the trade:'
+        : 'No signer address was given, so Cosign cannot see the current approval. If the trade link fails in simulation, sign this approval first:',
+      `1. Approve: ${draftLink(config.signUrl, approveDraft)}`,
+      `2. Trade: ${link}`,
+    );
+  } else {
+    lines.push('Give the user this link to review and sign it in their own wallet:', link);
+  }
+  return text(lines.join('\n'));
+}
+
+server.registerTool(
+  'cosign_draft_swap',
+  {
+    title: 'Draft a swap',
+    description:
+      'Drafts a swap on Uniswap v3 on Robinhood Chain mainnet: ETH, USDG, stock tokens or any ERC-20 with a v3 pool. Quotes every fee tier, keeps the best, and sets a minimum output from slippagePercent. The swapped tokens go to whoever signs. Returns one link, or two when an approval is needed first. Nothing is sent by this tool.',
+    inputSchema: {
+      tokenIn: asset.describe('"ETH" or the token contract you pay with'),
+      tokenOut: asset.describe('"ETH" or the token contract you receive'),
+      amount: decimal.describe('Amount of tokenIn in whole units, e.g. "0.05"'),
+      slippagePercent: z.number().min(0.01).max(5).optional().describe('Most the price may move against the user before the swap reverts. Default 1'),
+      from: address.optional().describe('The wallet that will sign. Lets Cosign check the current approval.'),
+      note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
+      expiresInMinutes: z.number().min(1).max(60).optional().describe('Default 30. The swap itself also expires at this time.'),
+    },
+  },
+  async (input) => {
+    try {
+      requireMainnet(config.network.id, 'Swapping');
+      const expiresInMinutes = input.expiresInMinutes ?? DEFAULT_EXPIRY_MIN;
+      const deadline = Math.floor(Date.now() / 1000) + Math.round(expiresInMinutes * 60);
+      const plan = await planSwap(client, { ...input, deadline });
+      checkPolicy(config.policy, { valueWei: plan.tx.valueWei, counterparty: plan.tx.to });
+      const draft = buildDraft({ ...plan.tx, from: input.from, note: input.note, expiresInMinutes });
+      return tradeHandoff(plan, draft, { ...input, expiresInMinutes }, [
+        `Quote: ${plan.quote.out} ${plan.quote.symbol} from the ${plan.quote.fee / 10000}% pool. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`,
+      ]);
+    } catch (err) {
+      return fail(err);
+    }
+  },
+);
+
+server.registerTool(
+  'cosign_draft_pons_buy',
+  {
+    title: 'Draft a Pons buy',
+    description:
+      'Drafts a buy of a token that is still on its Pons bonding curve (Pons v2 launches before graduation), paying in the launch pair asset: ETH, or an ERC-20 such as a stock token. Graduated tokens and Pons v3 launches trade on Uniswap v4 and are refused. Returns one link, or two when an approval is needed first. Nothing is sent by this tool.',
+    inputSchema: {
+      token: address.describe('The Pons launch token to buy'),
+      amount: decimal.describe('How much of the pair asset to spend, in whole units, e.g. "0.02"'),
+      from: address.describe('The wallet that will sign. The curve sends the tokens here, so it is required.'),
+      slippagePercent: z.number().min(0.01).max(5).optional().describe('Default 1'),
+      note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
+      expiresInMinutes: z.number().min(1).max(60).optional().describe('Default 30'),
+    },
+  },
+  async (input) => {
+    try {
+      requireMainnet(config.network.id, 'Buying on Pons');
+      const plan = await planPonsBuy(client, input);
+      checkPolicy(config.policy, { valueWei: plan.tx.valueWei, counterparty: plan.tx.to });
+      const draft = buildDraft({ ...plan.tx, from: input.from, subject: input.token, note: input.note, expiresInMinutes: input.expiresInMinutes });
+      const extra = [`Quote: ${plan.quote.out} ${plan.quote.symbol}, after ${(plan.quote.taxBps / 100).toFixed(2)}% in curve fees and taxes. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`];
+      if (plan.quote.partial) extra.push('The curve has fewer tokens left than this buy would take. It fills what is left and refunds the rest.');
+      return tradeHandoff(plan, draft, input, extra);
+    } catch (err) {
+      return fail(err);
+    }
+  },
+);
+
 server.registerTool(
   'cosign_read_draft',
   {
@@ -231,6 +318,7 @@ server.registerTool(
           `Value: ${formatEther(BigInt(d.value))} ETH`,
           `Data: ${d.data === '0x' ? 'none (plain transfer)' : d.data}`,
           d.from ? `Expected signer: ${d.from}` : null,
+          d.subject ? `About token: ${d.subject}` : null,
           d.note ? `Note: ${d.note}` : null,
           `Expires: ${new Date(d.expiresAt * 1000).toISOString()}`,
         ]

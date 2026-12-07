@@ -46,6 +46,8 @@ Once it is published to npm, the config becomes `"command": "npx", "args": ["-y"
 |---|---|---|
 | `cosign_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note`, `expiresInMinutes` (default 30) |
 | `cosign_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note`, `expiresInMinutes` |
+| `cosign_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`, `expiresInMinutes` (at most 60). Uniswap v3 SwapRouter02, mainnet only. |
+| `cosign_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`, `expiresInMinutes`. Pons v2 bonding curve before graduation, mainnet only. |
 | `cosign_balance` | no | `address`, optional `token` |
 | `cosign_read_draft` | no | `link` |
 | `cosign_network` | no | none |
@@ -64,11 +66,15 @@ Browsers never send the part after `#` to a server. Anyone who has the link can 
 npm test
 ```
 
-Six tests run the server over stdio with the MCP SDK client: tool list, ETH transfer, unlimited approval on testnet, policy refusals, reading a draft back, and tampered links.
+The server tests run it over stdio with the MCP SDK client: tool list, ETH transfer, unlimited approval on testnet, policy refusals, reading a draft back, tampered links, and the testnet refusal of swaps and Pons buys.
+
+`test/trade.test.js` checks the swap and Pons call data against a stand-in chain client: fee-tier choice, minimum output, ETH in and out, approvals, the Pons curve math and its refusals. These tests do not touch Robinhood Chain. Before you rely on swaps or Pons buys, draft a small one on mainnet and read the sign page's live quote and simulation before signing.
 
 ## Network values
 
 The RPC and explorer URLs in `src/network.js` come from public Robinhood Chain docs. Check them against docs.robinhood.com before you depend on them.
+
+Contract addresses in `src/trade.js`: SwapRouter02 and QuoterV2 from Uniswap's v3 deployment list for Robinhood Chain, and the Pons v2 launch factory from the Pons developer docs (contracts page).
 
 ## License
 

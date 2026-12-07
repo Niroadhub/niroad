@@ -3,6 +3,7 @@ import { createWalletClient, custom, formatEther, numberToHex, parseEther, type 
 import { decodeDraft, encodeDraft, payloadFrom, type Draft } from './draft';
 import { analyze, chainFor, clientFor, networkFor, offlineReading, type Check, type Reading } from './analyze';
 import { prefersReducedMotion } from '../engine';
+import { draftKey, record, ruleChecks } from './desk';
 
 declare global {
   interface Window { ethereum?: EIP1193Provider }
@@ -30,6 +31,7 @@ export function mountSignPage() {
   const sig = $('#draft-sig');
 
   let draft: Draft | null = null;
+  let key = '';
   let reading: Reading | null = null;
   let account: `0x${string}` | null = null;
   let closed = false;
@@ -55,6 +57,10 @@ export function mountSignPage() {
   }
 
   function renderReading(r: Reading) {
+    if (draft) {
+      const desk = ruleChecks(draft, r);
+      r = { ...r, checks: [...r.checks, ...desk.checks], canSign: r.canSign && !desk.block };
+    }
     reading = r;
     field('action').textContent = r.action;
     field('counterparty-label').textContent = r.counterparty.label;
@@ -81,6 +87,7 @@ export function mountSignPage() {
   async function open(payload: string) {
     try {
       draft = decodeDraft(payload);
+      key = draftKey(payload);
     } catch (err) {
       return fail((err as Error).message);
     }
@@ -109,6 +116,7 @@ export function mountSignPage() {
     renderReading(offlineReading(draft));
     show('draft');
     renderReading(await analyze(draft));
+    if (reading) record({ key, action: reading.action, to: draft.to, chainId: draft.chainId, status: 'opened' });
   }
 
   function route() {
@@ -254,9 +262,11 @@ export function mountSignPage() {
       const receipt = await clientFor(draft.chainId)!.waitForTransactionReceipt({ hash, timeout: 120_000 });
       if (receipt.status === 'success') {
         placeStamp('Countersigned', false);
+        record({ key, action: reading?.action ?? 'Transaction', to: draft.to, chainId: draft.chainId, status: 'signed', tx: hash });
         say(`Confirmed in block ${receipt.blockNumber}. ${link}`, 'info', true);
       } else {
         placeStamp('Void', true);
+        record({ key, action: reading?.action ?? 'Transaction', to: draft.to, chainId: draft.chainId, status: 'reverted', tx: hash });
         say(`The transaction was included but reverted. Your network fee was spent. ${link}`, 'warn', true);
       }
     } catch (err) {
@@ -269,6 +279,7 @@ export function mountSignPage() {
     closed = true;
     syncButtons();
     placeStamp('Void', true);
+    if (draft) record({ key, action: reading?.action ?? 'Transaction', to: draft.to, chainId: draft.chainId, status: 'discarded' });
     history.replaceState(history.state, '', location.pathname);
     say('Draft discarded. Nothing was sent, and the link is gone from this tab.');
   });

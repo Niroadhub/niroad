@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, token } from '../data/site';
+import '../styles/sheet.css';
+const prelaunch = !token.contract;
+---
+<Base title="Your desk" description={`Set your own signing rules and keep a private history of what you signed with Cosign. For ${site.ticker} holders. Nothing leaves your browser.`}>
+  <section class="desk wrap grid" aria-labelledby="desk-title" data-desk>
+    <div class="desk__intro">
+      <h1 id="desk-title" class="desk__title" data-split="lines" data-intro>Your desk.</h1>
+      <p class="desk__lead">
+        Rules Cosign holds every draft to before you can sign it, and a history of what you signed. Both live in
+        this browser and nowhere else.
+      </p>
+      <p class="desk__foot">
+        For {site.ticker} holders. The code is open, so this is a thank-you to holders, not a lock. Your rules work
+        for you either way.
+      </p>
+    </div>
+
+    <div class="desk__main">
+      <article class="sheet" aria-labelledby="access-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="access-title">Holder check</h2>
+          <p class="label" data-access-meta>{prelaunch ? 'Before launch' : 'Reads your wallet balance'}</p>
+        </header>
+        <p data-access-text>
+          {prelaunch ? `Open to everyone until ${site.ticker} launches.` : 'Checking…'}
+        </p>
+        <div class="desk__row" data-access-actions hidden>
+          <button type="button" class="btn btn--sign" data-access-connect>Check my wallet</button>
+        </div>
+      </article>
+
+      <article class="sheet" aria-labelledby="rules-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="rules-title">Signing rules</h2>
+          <p class="label">Applied on the sign page in this browser</p>
+        </header>
+        <form class="rules" data-rules novalidate>
+          <fieldset class="rules__set" data-rules-set>
+            <legend class="sr-only">Signing rules</legend>
+            <div class="rules__field">
+              <label for="rule-max">Most ETH in one draft</label>
+              <input id="rule-max" name="maxEth" class="rules__input mono" inputmode="decimal" autocomplete="off" placeholder="No limit" aria-describedby="rule-max-hint" />
+              <p id="rule-max-hint" class="rules__hint">Counts the ETH a draft attaches, swaps and Pons buys included.</p>
+            </div>
+            <div class="rules__field">
+              <label for="rule-block">Never send to</label>
+              <textarea id="rule-block" name="blockTo" class="rules__input mono" rows="3" spellcheck="false" placeholder="0x…, one per line" aria-describedby="rule-block-hint"></textarea>
+              <p id="rule-block-hint" class="rules__hint">Recipients, spenders and contracts. Cosign refuses to let you sign a draft that names one.</p>
+            </div>
+            <div class="rules__field">
+              <label for="rule-only">Only send to</label>
+              <textarea id="rule-only" name="onlyTo" class="rules__input mono" rows="3" spellcheck="false" placeholder="Leave empty to allow anyone" aria-describedby="rule-only-hint"></textarea>
+              <p id="rule-only-hint" class="rules__hint">Contracts count too. To swap, add the Uniswap router: <span class="mono">0xCaf681a66D020601342297493863E78C959E5cb2</span></p>
+            </div>
+            <label class="rules__check"><input type="checkbox" name="noUnlimited" /> <span>Refuse unlimited approvals</span></label>
+            <label class="rules__check"><input type="checkbox" name="keepHistory" /> <span>Keep a history of drafts I open, in this browser only</span></label>
+            <p class="rules__error" role="alert" data-rules-error></p>
+            <div class="desk__row">
+              <button type="submit" class="btn btn--sign">Save rules</button>
+              <button type="button" class="btn" data-rules-clear>Clear rules</button>
+            </div>
+            <p class="rules__status" role="status" data-rules-status></p>
+          </fieldset>
+        </form>
+      </article>
+
+      <article class="sheet" aria-labelledby="history-title">
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="history-title">History</h2>
+          <p class="label" data-history-meta>Off</p>
+        </header>
+        <p class="history__empty" data-history-empty>Nothing yet. Turn on history above, then open a draft on the sign page.</p>
+        <ol class="history" data-history hidden></ol>
+        <div class="desk__row" data-history-actions hidden>
+          <button type="button" class="btn" data-history-clear>Clear history</button>
+        </div>
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .desk { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) clamp(3rem, 2rem + 3vw, 5rem); row-gap: 2rem; align-items: start; }
+  .desk__intro { grid-column: 1 / span 4; display: grid; gap: 1.25rem; position: sticky; top: 2rem; }
+  .desk__title { font-family: var(--f-display); font-size: var(--t-xl); line-height: 0.98; letter-spacing: -0.035em; margin-left: -0.04em; }
+  .desk__lead { max-width: 36ch; margin-top: 0.75rem; }
+  .desk__foot { font-size: 0.9375rem; line-height: 1.45; color: var(--c-muted); max-width: 36ch; }
+  .desk__main { grid-column: 6 / span 7; display: grid; gap: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
+  .desk__row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  .rules__set { border: 0; padding: 0; margin: 0; display: grid; gap: 1.25rem; min-width: 0; }
+  .rules__set:disabled { opacity: 0.55; }
+  .rules__field { display: grid; gap: 0.4rem; }
+  .rules__field label { font-weight: 560; }
+  .rules__input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.9rem;
+    background: #fff;
+    border: 1.5px solid var(--c-line-strong);
+    border-radius: var(--radius);
+    font-size: max(16px, var(--t-s));
+    resize: vertical;
+  }
+  .rules__input:hover { border-color: var(--c-fg); }
+  .rules__input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; border-color: var(--c-accent); }
+  .rules__input[aria-invalid='true'] { border-color: var(--c-void); }
+  .rules__hint { font-size: var(--t-s); color: var(--c-muted); overflow-wrap: anywhere; }
+  .rules__check { display: flex; gap: 0.75rem; align-items: center; min-height: 44px; font-weight: 500; }
+  .rules__check input { width: 1.25rem; height: 1.25rem; accent-color: var(--c-accent); flex: none; }
+  .rules__error { color: var(--c-void); font-size: var(--t-s); font-weight: 560; }
+  .rules__error:empty, .rules__status:empty { display: none; }
+  .rules__status { font-size: var(--t-s); }
+
+  .history { list-style: none; padding: 0; border-top: 1px solid var(--c-line); }
+  .history li { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 0.25rem 1rem; padding-block: 0.8rem; border-bottom: 1px solid var(--c-line); align-items: baseline; }
+  .history time { font-size: var(--t-xs); color: var(--c-muted); }
+  .history__action { overflow-wrap: anywhere; }
+  .history__status { font-size: var(--t-xs); font-weight: 600; }
+  .history__status[data-s='signed'] { color: var(--c-accent); }
+  .history__status[data-s='reverted'], .history__status[data-s='discarded'] { color: var(--c-void); }
+  .history__tx { grid-column: 2 / -1; font-size: var(--t-xs); }
+  .history__empty { color: var(--c-muted); }
+
+  @media (max-width: 1023.98px) {
+    .desk__intro, .desk__main { grid-column: 1 / -1; }
+    .desk__intro { position: static; }
+  }
+  @media (max-width: 520px) {
+    .history li { grid-template-columns: 1fr auto; }
+    .history time { grid-column: 1 / -1; }
+    .history__tx { grid-column: 1 / -1; }
+  }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  import { mountDesk } from '../lib/deskpage';
+  onPage(() => mountDesk());
+</script>

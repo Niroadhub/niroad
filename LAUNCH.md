@@ -79,11 +79,13 @@ Cek ulang setiap opsi di form Pons saat itu, karena tampilan dan angkanya bisa b
 
 Setelah token live:
 
-1. Isi `token.contract` di `web/src/data/site.ts`, build, deploy.
+1. Isi `token.contract` di `web/src/data/site.ts`. Tentukan juga `token.holderMin`, yaitu jumlah $COSIGN minimum untuk membuka Desk. Kalau dibiarkan `null`, Desk tetap terbuka untuk semua orang. Lalu build dan deploy.
 2. Pasang tweet peluncuran dan pin.
 
 ## Yang harus dicek sebelum mulai
 
 - RPC dan explorer di `mcp/src/network.js` dan `web/src/data/site.ts` sudah sesuai docs resmi Robinhood Chain.
+- **RPC diblokir di Indonesia.** Domain `rpc.mainnet.chain.robinhood.com` diarahkan DNS ISP ke halaman blokir (`aduankonten.id`). Akibatnya pengecekan di halaman sign, cek holder di Desk, dan MCP tidak bisa membaca chain dari jaringan Indonesia, dan wallet yang memakai RPC itu juga gagal. Pengguna di luar Indonesia tidak terkena. Pertimbangkan RPC kedua dari penyedia lain (misalnya Alchemy atau Chainstack, butuh API key) untuk `COSIGN_RPC_URL`.
+- **Swap dan Pons buy belum diuji ke chain sungguhan**, karena blokir di atas. Sebelum diumumkan, buat satu swap kecil dan satu Pons buy kecil di mainnet. Baca quote live dan hasil simulasi di halaman sign sebelum tanda tangan.
 - Nama "cosign" juga dipakai Sigstore (tool tanda tangan container). Ini tidak melanggar apa pun untuk memecoin, tapi pencarian "cosign" di Google dan GitHub akan banyak menampilkan Sigstore. Pakai "Cosign for Robinhood Chain" atau `$COSIGN` saat menyebut proyek ini.
 - Paket npm `cosign-mcp` belum dipublikasikan. Selama belum, halaman install menyuruh orang menjalankan dari repo.

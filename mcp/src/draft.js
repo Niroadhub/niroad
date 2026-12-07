@@ -41,6 +41,7 @@ function normalize(d) {
   if (!/^\d+$/.test(String(d.value))) throw new Error('Draft "value" must be a whole number of wei.');
   if (!isHex(d.data)) throw new Error('Draft "data" must be hex.');
   if (d.from !== undefined && !isAddress(d.from)) throw new Error('Draft "from" is not an address.');
+  if (d.subject !== undefined && !isAddress(d.subject)) throw new Error('Draft "subject" is not an address.');
   const out = {
     v: DRAFT_VERSION,
     chainId: d.chainId,
@@ -51,6 +52,8 @@ function normalize(d) {
     expiresAt: Number(d.expiresAt),
   };
   if (d.from) out.from = getAddress(d.from);
+  // The token a call is about, when the call data alone does not name it (a Pons curve buy). The sign page verifies it on chain.
+  if (d.subject) out.subject = getAddress(d.subject);
   if (d.note) out.note = String(d.note).slice(0, MAX_NOTE);
   if (d.agent) out.agent = String(d.agent).slice(0, MAX_AGENT);
   return out;

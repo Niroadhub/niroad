@@ -8,10 +8,13 @@ import {
   formatEther,
   formatUnits,
   http,
+  getAddress,
   maxUint256,
+  zeroAddress,
   type PublicClient,
 } from 'viem';
 import type { Draft } from './draft';
+import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORY, UNISWAP, gapPercent, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quoterAbi, routerAbi } from './known';
 import { networks, type NetworkId } from '../data/site';
 
 export type Check = { state: 'ok' | 'warn' | 'pending' | 'info'; text: string };
@@ -50,10 +53,43 @@ type Decoded =
   | { kind: 'transfer'; to: `0x${string}`; raw: bigint }
   | { kind: 'approve'; spender: `0x${string}`; raw: bigint }
   | { kind: 'transferFrom'; from: `0x${string}`; to: `0x${string}`; raw: bigint }
+  | { kind: 'swap'; tokenIn: `0x${string}`; tokenOut: `0x${string}`; fee: number; recipient: `0x${string}`; amountIn: bigint; minOut: bigint; unwrap: boolean; deadline: bigint }
+  | { kind: 'ponsBuy'; quoteIn: bigint; minOut: bigint; recipient: `0x${string}` }
   | { kind: 'unknown'; selector: string };
+
+function decodeSwap(d: Draft): Decoded | null {
+  if (getAddress(d.to) !== UNISWAP.router) return null;
+  try {
+    const outer = decodeFunctionData({ abi: routerAbi, data: d.data });
+    if (outer.functionName !== 'multicall') return null;
+    const [deadline, inner] = outer.args as [bigint, `0x${string}`[]];
+    const calls = inner.map((c) => decodeFunctionData({ abi: routerAbi, data: c }));
+    const swap = calls[0];
+    if (swap?.functionName !== 'exactInputSingle') return null;
+    const unwrap = calls.length === 2 && calls[1].functionName === 'unwrapWETH9';
+    if (calls.length > (unwrap ? 2 : 1)) return null;
+    const p = (swap.args as any)[0];
+    return { kind: 'swap', tokenIn: p.tokenIn, tokenOut: p.tokenOut, fee: p.fee, recipient: p.recipient, amountIn: p.amountIn, minOut: p.amountOutMinimum, unwrap, deadline };
+  } catch {
+    return null;
+  }
+}
+
+function decodePonsBuy(d: Draft): Decoded | null {
+  try {
+    const call = decodeFunctionData({ abi: ponsCurveAbi, data: d.data });
+    if (call.functionName !== 'buy') return null;
+    const [quoteIn, minOut, recipient] = call.args as [bigint, bigint, `0x${string}`];
+    return { kind: 'ponsBuy', quoteIn, minOut, recipient };
+  } catch {
+    return null;
+  }
+}
 
 export function decodeCall(d: Draft): Decoded {
   if (d.data === '0x') return { kind: 'native' };
+  const trade = decodeSwap(d) ?? decodePonsBuy(d);
+  if (trade) return trade;
   try {
     const call = decodeFunctionData({ abi: erc20Abi, data: d.data });
     if (call.functionName === 'transfer') return { kind: 'transfer', to: call.args[0], raw: call.args[1] };
@@ -92,9 +128,98 @@ export function offlineReading(d: Draft): Reading {
   if (call.kind === 'unknown') {
     return { action: 'Call a contract', counterparty: { label: 'Contract', address: d.to }, checks: [], canSign: true };
   }
+  if (call.kind === 'swap') {
+    return { action: 'Swap tokens on Uniswap', counterparty: { label: 'Router', address: d.to }, checks: [], canSign: true };
+  }
+  if (call.kind === 'ponsBuy') {
+    return { action: 'Buy a token on a bonding curve', counterparty: { label: 'Curve', address: d.to }, checks: [], canSign: true };
+  }
   const who = call.kind === 'approve' ? call.spender : call.to;
   const verb = call.kind === 'approve' ? 'Allow spending of a token' : 'Send a token';
   return { action: verb, counterparty: { label: call.kind === 'approve' ? 'Spender' : 'To', address: who }, checks: [], canSign: true };
+}
+
+const units = (raw: bigint, meta: { symbol: string; decimals: number }) => `${trim(formatUnits(raw, meta.decimals))} ${meta.symbol}`;
+const trim = (s: string) => (s.includes('.') ? s.replace(/(\.\d{0,6})\d*$/, '$1').replace(/\.?0+$/, '') : s);
+const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+async function readSwap(client: PublicClient, d: Draft, s: Extract<Decoded, { kind: 'swap' }>, reading: Reading, checks: Check[], signer?: `0x${string}`) {
+  const weth = getAddress(await client.readContract({ address: UNISWAP.router, abi: routerAbi, functionName: 'WETH9' }));
+  const payEth = getAddress(s.tokenIn) === weth && BigInt(d.value) > 0n;
+  const [inMeta, outMeta] = await Promise.all([
+    payEth ? { symbol: 'ETH', decimals: 18 } : tokenMeta(client, s.tokenIn),
+    s.unwrap ? { symbol: 'ETH', decimals: 18 } : tokenMeta(client, s.tokenOut),
+  ]);
+  if (!inMeta || !outMeta) {
+    checks.push({ state: 'warn', text: 'One side of this swap does not answer like a token. Do not sign unless you expected it.' });
+    return;
+  }
+  reading.action = `Swap ${units(s.amountIn, inMeta)} for at least ${units(s.minOut, outMeta)}`;
+  reading.amount = units(s.amountIn, inMeta);
+  checks.push({ state: 'ok', text: `The router is Uniswap v3 SwapRouter02 at ${UNISWAP.router}, the address in Uniswap's deployment list for Robinhood Chain.` });
+  if (payEth && BigInt(d.value) !== s.amountIn) checks.push({ state: 'warn', text: 'The ETH attached does not match the amount being swapped. Do not sign this.' });
+  if (!payEth && BigInt(d.value) > 0n) checks.push({ state: 'warn', text: `It also attaches ${formatEther(BigInt(d.value))} ETH that the swap does not use.` });
+
+  const toSigner = s.unwrap ? same(s.recipient, ADDRESS_THIS) : same(s.recipient, MSG_SENDER) || same(s.recipient, signer);
+  checks.push(toSigner
+    ? { state: 'ok', text: `The ${outMeta.symbol} goes to the wallet that signs, which is you.` }
+    : { state: 'warn', text: `The ${outMeta.symbol} goes to ${s.recipient}, not to the wallet that signs.` });
+
+  try {
+    const { result } = await client.simulateContract({
+      address: UNISWAP.quoter, abi: quoterAbi, functionName: 'quoteExactInputSingle',
+      args: [{ tokenIn: s.tokenIn, tokenOut: s.unwrap ? weth : s.tokenOut, amountIn: s.amountIn, fee: s.fee, sqrtPriceLimitX96: 0n }],
+    });
+    const gap = gapPercent(result[0], s.minOut);
+    checks.push(gap > 5
+      ? { state: 'warn', text: `Uniswap quotes ${units(result[0], outMeta)} right now. The draft accepts as little as ${gap.toFixed(1)}% less, which is a wide price window.` }
+      : gap < 0
+        ? { state: 'warn', text: `Uniswap quotes ${units(result[0], outMeta)} right now, below the draft's minimum. The swap would revert.` }
+        : { state: 'ok', text: `Uniswap quotes ${units(result[0], outMeta)} right now. The draft accepts at most ${gap.toFixed(1)}% less.` });
+  } catch {
+    checks.push({ state: 'warn', text: `Uniswap returned no quote for this pair in the ${s.fee / 10000}% pool.` });
+  }
+  checks.push({ state: 'info', text: `The swap reverts by itself after ${new Date(Number(s.deadline) * 1000).toLocaleString()}.` });
+}
+
+async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'ponsBuy' }>, reading: Reading, checks: Check[], signer?: `0x${string}`) {
+  const launch = d.subject
+    ? await client.readContract({ address: PONS_FACTORY, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [d.subject] }).catch(() => null)
+    : null;
+  if (!launch || !launch.exists || !same(launch.curve, d.to)) {
+    reading.action = 'Call buy on an unrecognised contract';
+    checks.push({ state: 'warn', text: 'Cosign could not confirm on the Pons factory that this contract is the bonding curve of a Pons launch. Do not sign unless you know it.' });
+    return;
+  }
+  const ethPair = launch.pairToken === zeroAddress;
+  const [payMeta, tokenMetaRead] = await Promise.all([ethPair ? { symbol: 'ETH', decimals: 18 } : tokenMeta(client, launch.pairToken), tokenMeta(client, launch.token)]);
+  if (!payMeta || !tokenMetaRead) {
+    checks.push({ state: 'warn', text: 'The launch token or its pair asset does not answer like a token.' });
+    return;
+  }
+  reading.action = `Buy at least ${units(b.minOut, tokenMetaRead)} for ${units(b.quoteIn, payMeta)}`;
+  reading.amount = units(b.quoteIn, payMeta);
+  checks.push({ state: 'ok', text: `This is the bonding curve of ${tokenMetaRead.symbol} (${launch.token}), confirmed on the Pons factory.` });
+  if (launch.phase !== 0) checks.push({ state: 'warn', text: `${tokenMetaRead.symbol} has left its bonding curve. A buy here would fail.` });
+  if (ethPair ? BigInt(d.value) !== b.quoteIn : BigInt(d.value) > 0n) checks.push({ state: 'warn', text: 'The ETH attached does not match what the curve expects. The buy would revert.' });
+  const buyer = signer ?? d.from;
+  checks.push(same(b.recipient, buyer)
+    ? { state: 'ok', text: `The tokens go to ${signer ? 'your wallet' : 'the expected signer'}.` }
+    : { state: 'warn', text: `The tokens go to ${b.recipient}${buyer ? `, not to ${signer ? 'your wallet' : 'the expected signer'}` : ''}.` });
+
+  const read = (functionName: any, args?: any) => client.readContract({ address: d.to, abi: ponsCurveAbi, functionName, args } as any) as Promise<any>;
+  try {
+    const [reserves, sellable, feeBps, creatorTaxBps, snipeBps] = await Promise.all([read('getReserves'), read('sellableTokens'), read('feeBps'), read('creatorTaxBps'), read('currentSnipeTaxBps', [b.recipient])]);
+    const quote = quotePonsBuy({ quoteIn: b.quoteIn, quoteReserve: reserves[0], tokenReserve: reserves[1], feeBps, creatorTaxBps, snipeBps, sellable });
+    const gap = gapPercent(quote, b.minOut);
+    const tax = Number(feeBps + creatorTaxBps) / 100;
+    checks.push(gap > 5
+      ? { state: 'warn', text: `The curve gives ${units(quote, tokenMetaRead)} right now. The draft accepts as little as ${gap.toFixed(1)}% less.` }
+      : { state: 'ok', text: `The curve gives ${units(quote, tokenMetaRead)} right now, after ${tax}% in fees and creator tax. The draft accepts at most ${Math.max(gap, 0).toFixed(1)}% less.` });
+    if (snipeBps > 0n) checks.push({ state: 'warn', text: `A launch snipe tax of ${Number(snipeBps) / 100}% applies right now. It ends a few seconds after launch.` });
+  } catch {
+    checks.push({ state: 'warn', text: 'Cosign could not read the curve reserves to check the price.' });
+  }
 }
 
 export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading> {
@@ -122,6 +247,10 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
       checks.push(contract
         ? { state: 'warn', text: 'The recipient is a contract, not a wallet. ETH sent to a contract may not be recoverable.' }
         : { state: 'ok', text: 'The recipient is a wallet, not a contract.' });
+    } else if (call.kind === 'swap') {
+      await readSwap(client, d, call, reading, checks, signer);
+    } else if (call.kind === 'ponsBuy') {
+      await readPonsBuy(client, d, call, reading, checks, signer);
     } else if (call.kind === 'unknown') {
       checks.push({ state: 'warn', text: `Cosign cannot read this call (function ${call.selector}). Sign only if you trust this contract and asked for this action.` });
       if (BigInt(d.value) > 0n) checks.push({ state: 'info', text: `It also attaches ${formatEther(BigInt(d.value))} ETH.` });
@@ -136,6 +265,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
         reading.action = unlimited ? `Allow unlimited ${meta?.symbol ?? 'token'} spending` : `Allow spending of ${units}`;
         reading.amount = unlimited ? 'Unlimited' : units;
         if (unlimited) checks.push({ state: 'warn', text: 'This is an unlimited approval. The spender can take every unit of this token you hold, now and later.' });
+        if (same(call.spender, UNISWAP.router)) checks.push({ state: 'info', text: 'The spender is the Uniswap v3 router. Approvals like this come before a swap.' });
       } else {
         reading.action = `Send ${units}`;
         reading.amount = units;

@@ -11,7 +11,9 @@ const toc = [
   { id: 'config', label: 'Settings' },
   { id: 'tools', label: 'Tools' },
   { id: 'links', label: 'Draft links' },
+  { id: 'trades', label: 'Swaps and Pons buys' },
   { id: 'checks', label: 'What the sign page checks' },
+  { id: 'desk', label: 'The desk' },
   { id: 'network', label: 'Network details' },
   { id: 'not-built', label: 'Not built yet' },
 ];
@@ -109,6 +111,8 @@ const linkShape = `{
         <dl class="tooldefs">
           <div><dt><code>cosign_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.</dd></div>
           <div><dt><code>cosign_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.</dd></div>
+          <div><dt><code>cosign_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.</dd></div>
+          <div><dt><code>cosign_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Mainnet only.</dd></div>
           <div><dt><code>cosign_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.</dd></div>
           <div><dt><code>cosign_read_draft</code></dt><dd>Decodes a Cosign link back into its fields.</dd></div>
           <div><dt><code>cosign_network</code></dt><dd>Reports the network, RPC, sign page and your limits.</dd></div>
@@ -131,6 +135,24 @@ const linkShape = `{
         </figure>
       </section>
 
+      <section id="trades">
+        <h2>Swaps and Pons buys</h2>
+        <p>
+          Swaps go through the Uniswap v3 SwapRouter02 at <code>0xCaf681a66D020601342297493863E78C959E5cb2</code>, the address in
+          Uniswap's deployment list for Robinhood Chain. Cosign asks the QuoterV2 for every fee tier, keeps the best, and sets the
+          least you accept from your slippage. The swap goes to whoever signs, and it reverts by itself when the draft expires.
+        </p>
+        <p>
+          Pons buys go straight to the token's bonding curve, found through the Pons v2 launch factory at
+          <code>0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e</code>. The price uses the curve's own math, including its trading fee and
+          the creator tax. A launch paired with a stock token is paid in that token.
+        </p>
+        <p>
+          When you pay with a token rather than ETH, the router or the curve needs an approval first. Cosign checks your current
+          allowance and, if it is short, gives you two links: an approval for that exact amount, then the trade.
+        </p>
+      </section>
+
       <section id="checks">
         <h2>What the sign page checks</h2>
         <ul>
@@ -139,9 +161,28 @@ const linkShape = `{
           <li>It tells you whether the recipient is a wallet or a contract.</li>
           <li>It flags unlimited approvals and any call it cannot decode.</li>
           <li>Once you connect, it simulates the transaction from your address and estimates the network fee.</li>
+          <li>For a swap, it confirms the Uniswap router, shows who receives the output, and puts a live quote next to the draft's minimum.</li>
+          <li>For a Pons buy, it confirms on the Pons factory that the contract is that token's bonding curve and re-prices the buy.</li>
           <li>It refuses expired drafts and drafts for any chain other than Robinhood Chain and its testnet.</li>
         </ul>
         <p>It cannot tell you whether a contract is honest. A call it cannot decode is shown as a warning, and only you can decide whether you asked for it.</p>
+      </section>
+
+      <section id="desk">
+        <h2>The desk</h2>
+        <p>
+          <a href="/desk">The desk</a> holds rules the sign page applies to every draft you open in that browser: the most ETH in one
+          draft, addresses you never send to, an optional list of the only addresses you send to, and a ban on unlimited approvals.
+          A draft that breaks a rule cannot be signed there until you change the rule.
+        </p>
+        <p>
+          It can also keep a history of drafts you open, sign or discard. History is off until you turn it on. Rules and history live
+          in your browser's storage and are never sent anywhere.
+        </p>
+        <p>
+          The desk is for $COSIGN holders: once the token is live, it reads the balance of the wallet you connect. Until then it is
+          open to everyone. The code is open source, so this is a thank-you, not a lock.
+        </p>
       </section>
 
       <section id="network">
@@ -159,9 +200,9 @@ const linkShape = `{
       <section id="not-built">
         <h2>Not built yet</h2>
         <p>
-          Dedicated tools for swaps and for buying tokens on Pons. They need router addresses checked against the chain first.
-          Until then an agent can still draft those calls with <code>cosign_draft_call</code>, and the sign page will mark them as
-          calls it cannot read.
+          Selling, Uniswap v4 swaps, and buys of Pons tokens that have graduated or launched on Pons v3 (those trade on Uniswap v4).
+          Swaps and Pons buys work on mainnet only, because neither Uniswap nor Pons lists a testnet deployment. An agent can still
+          draft other calls with <code>cosign_draft_call</code>, and the sign page marks calls it cannot read.
         </p>
       </section>
     </article>

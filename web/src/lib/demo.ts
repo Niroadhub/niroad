@@ -3,6 +3,7 @@
 import { gsap } from 'gsap';
 import { encodeDraft } from './draft';
 import { prefersReducedMotion } from '../engine';
+import { UNISWAP } from './known';
 
 const MAX_ETH = 0.1;
 const TOKENS = ['ETH', 'USDG', 'TSLA', 'NVDA', 'AAPL', 'AMZN', 'MSFT', 'META', 'PLTR', 'SPY'];
@@ -42,15 +43,38 @@ export function plan(input: string): Plan {
   const low = text.toLowerCase();
   if (!text) return { kind: 'reply', text: 'Tell me what to draft. For example: send 10 USDG to 0x7a0c4be1…' };
 
-  if (/\b(swap|buy|sell|trade|bridge|stake)\b/.test(low)) {
-    return {
-      kind: 'reply',
-      text: 'Swaps, buys and staking are not built yet. Today Cosign drafts transfers and contract calls such as approvals.',
-    };
-  }
-
   const symbol = TOKENS.find((t) => new RegExp(`\\b${t}\\b`, 'i').test(text)) ?? null;
   const num = low.match(/(\d+(?:[.,]\d+)?)/)?.[1]?.replace(',', '.') ?? null;
+
+  if (/\b(sell|bridge|stake)\b/.test(low)) {
+    return { kind: 'reply', text: 'Selling, bridging and staking are not built yet. Cosign drafts transfers, approvals, Uniswap swaps and Pons buys.' };
+  }
+  if (/\bpons\b/.test(low) || (/\bbuy\b/.test(low) && !/\bswap\b/.test(low))) {
+    return { kind: 'reply', text: 'A Pons buy needs the launch token address and your wallet address, so this demo leaves it out. The real tool is cosign_draft_pons_buy.' };
+  }
+  if (/\b(swap|trade|exchange)\b/.test(low)) {
+    const pair = [...text.matchAll(/\b(ETH|USDG|TSLA|NVDA|AAPL|AMZN|MSFT|META|PLTR|SPY)\b/gi)].map((m) => m[1].toUpperCase());
+    const [from, to] = pair.length >= 2 ? pair : ['ETH', pair[0] ?? 'NVDA'];
+    if (!num) return { kind: 'reply', text: `How much ${from}? For example: swap 0.05 ETH for NVDA.` };
+    if (from === to) return { kind: 'reply', text: 'Those are the same token. Name two different ones.' };
+    if (from === 'ETH' && Number(num) > MAX_ETH) {
+      return { kind: 'reply', text: `Refused: ${num} ETH is above COSIGN_MAX_ETH (${MAX_ETH}). Nothing was drafted.` };
+    }
+    return {
+      kind: 'draft',
+      action: `Swap ${num} ${from} for ${to}`,
+      toLabel: 'Router',
+      to: `${short(UNISWAP.router)} (Uniswap v3)`,
+      amount: `${num} ${from}`,
+      note: `The real tool quotes Uniswap and sets the least ${to} you accept. This demo has no price feed, so it shows no price.`,
+      checks: [
+        { state: 'ok', text: 'The router is the Uniswap v3 address listed for Robinhood Chain.' },
+        { state: 'ok', text: `The ${to} goes to the wallet that signs.` },
+      ],
+      reply: `Drafted a swap of ${num} ${from} for ${to}. Nothing has been sent.`,
+      risky: false,
+    };
+  }
   const addr = text.match(/0x[0-9a-fA-F]{40}/)?.[0] ?? null;
   const name = text.match(/\bto (?:my )?([a-z][a-z' -]{1,24}?)(?:'s)?(?: wallet)?(?:[.,!]|$)/i)?.[1]?.trim() ?? null;
 
@@ -108,7 +132,7 @@ export function plan(input: string): Plan {
     };
   }
 
-  return { kind: 'reply', text: 'I can draft a transfer or an approval. Try: send 25 USDG to 0x7a0c4be1…' };
+  return { kind: 'reply', text: 'I can draft a transfer, an approval or a swap. Try: swap 0.05 ETH for NVDA' };
 }
 
 export function mountDemo() {

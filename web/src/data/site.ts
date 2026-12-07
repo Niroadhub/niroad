@@ -40,6 +40,9 @@ export const token = {
   ponsUrl: null as string | null,
   // Creator fee as set in the Pons form, e.g. '1%'. Shown only when filled in.
   creatorFee: null as string | null,
+  // Least $COSIGN a wallet holds to use the desk, as a decimal string, e.g. '100000'. While null, or
+  // before the contract is set, the desk is open to everyone.
+  holderMin: null as string | null,
   launchpad: 'Pons',
   launchpadUrl: 'https://ponsfamily.com',
 };
@@ -54,6 +57,16 @@ export const tools = [
     name: 'cosign_draft_call',
     does: 'Calls any contract from a function signature, such as an approval.',
     yousee: 'The decoded function and its arguments. Unlimited approvals are flagged in red.',
+  },
+  {
+    name: 'cosign_draft_swap',
+    does: 'Swaps ETH, USDG or a stock token on Uniswap v3. Quotes every pool and sets a minimum output.',
+    yousee: 'What you pay, the least you get back, and the live Uniswap quote next to it.',
+  },
+  {
+    name: 'cosign_draft_pons_buy',
+    does: 'Buys a Pons launch on its bonding curve, paid in ETH or its stock-token pair.',
+    yousee: 'The curve, confirmed on the Pons factory, the price after fees, and who receives the tokens.',
   },
   {
     name: 'cosign_balance',
@@ -83,7 +96,7 @@ export const clauses = [
   },
   {
     title: 'Keep a copy of your drafts.',
-    text: 'A draft lives after the # in its link. Browsers do not send that part to any server, ours included.',
+    text: 'A draft lives after the # in its link. Browsers do not send that part to any server, ours included. The desk history is off until you turn it on, and stays in your browser.',
   },
   {
     title: 'Draft past the limits you set.',

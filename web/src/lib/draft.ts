@@ -8,6 +8,7 @@ export type Draft = {
   value: string;
   data: `0x${string}`;
   from?: `0x${string}`;
+  subject?: `0x${string}`;
   note?: string;
   agent?: string;
   createdAt: number;
@@ -44,6 +45,7 @@ export function decodeDraft(payload: string): Draft {
   if (!/^\d+$/.test(String(d.value))) throw new Error('The draft has an invalid amount.');
   if (!isHex(d.data)) throw new Error('The draft has invalid call data.');
   if (d.from !== undefined && !isAddress(d.from)) throw new Error('The draft names an invalid signer.');
+  if (d.subject !== undefined && !isAddress(d.subject)) throw new Error('The draft names an invalid token.');
   return {
     v: 1,
     chainId: d.chainId,
@@ -51,6 +53,7 @@ export function decodeDraft(payload: string): Draft {
     value: String(d.value),
     data: d.data.toLowerCase(),
     from: d.from ? getAddress(d.from) : undefined,
+    subject: d.subject ? getAddress(d.subject) : undefined,
     note: d.note ? String(d.note).slice(0, 280) : undefined,
     agent: d.agent ? String(d.agent).slice(0, 40) : undefined,
     createdAt: Number(d.createdAt) || 0,

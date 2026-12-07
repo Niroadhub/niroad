@@ -23,12 +23,14 @@ async function connect(env = {}) {
 const textOf = (res) => res.content.map((c) => c.text).join('\n');
 const linkOf = (res) => textOf(res).split('\n').find((l) => l.startsWith('https://'));
 
-test('lists the five tools', async () => {
+test('lists the seven tools', async () => {
   const client = await connect();
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
     'cosign_balance',
     'cosign_draft_call',
+    'cosign_draft_pons_buy',
+    'cosign_draft_swap',
     'cosign_draft_transfer',
     'cosign_network',
     'cosign_read_draft',
@@ -93,4 +95,21 @@ test('rejects tampered payloads', () => {
   assert.throws(() => decodeDraft('not-json'), /not a Cosign draft/);
   const bad = Buffer.from(JSON.stringify({ v: 1, chainId: 4663, to: 'nope', value: '1', data: '0x' })).toString('base64url');
   assert.throws(() => decodeDraft(bad), /not an address/);
+});
+
+test('swap and Pons tools refuse on testnet without touching the chain', async () => {
+  const client = await connect({ COSIGN_NETWORK: 'testnet' });
+  const swap = await client.callTool({ name: 'cosign_draft_swap', arguments: { tokenIn: 'ETH', tokenOut: CONTRACT, amount: '0.01' } });
+  assert.ok(swap.isError);
+  assert.match(textOf(swap), /mainnet only/);
+  const buy = await client.callTool({ name: 'cosign_draft_pons_buy', arguments: { token: CONTRACT, amount: '0.01', from: RECIPIENT } });
+  assert.ok(buy.isError);
+  assert.match(textOf(buy), /mainnet only/);
+  await client.close();
+});
+
+test('draft links carry an optional subject token', () => {
+  const now = 1765100000;
+  const d = decodeDraft(encodeDraft({ v: 1, chainId: 4663, to: CONTRACT, value: '0', data: '0x', subject: RECIPIENT, createdAt: now, expiresAt: now + 60 }));
+  assert.equal(d.subject, RECIPIENT);
 });
