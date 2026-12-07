@@ -61,6 +61,9 @@ export const v4QuoterAbi = parseAbi([
   'function quoteExactInputSingle(QuoteExactSingleParams params) returns (uint256 amountOut, uint256 gasEstimate)',
 ]);
 export const universalRouterAbi = parseAbi(['function execute(bytes commands, bytes[] inputs, uint256 deadline) payable']);
+// Drafts carry no time limit: router deadlines and Permit2 expiries are set to the largest value each accepts.
+export const NO_DEADLINE = 2n ** 256n - 1n;
+export const PERMIT2_NO_EXPIRY = 2 ** 48 - 1;
 export const permit2Abi = parseAbi([
   'function allowance(address owner, address token, address spender) view returns (uint160 amount, uint48 expiration, uint48 nonce)',
   'function approve(address token, address spender, uint160 amount, uint48 expiration)',
@@ -146,7 +149,7 @@ function approval(token, spender, amount) {
 }
 
 /**
- * Quotes every Uniswap v3 fee tier and builds a SwapRouter02 multicall that expires with the draft.
+ * Quotes every Uniswap v3 fee tier and builds a SwapRouter02 multicall with no time limit unless `deadline` is given.
  * tokenIn / tokenOut are "ETH" or a token address. Output always goes to whoever signs.
  */
 export async function planSwap(client, { tokenIn, tokenOut, amount, slippagePercent, from, deadline }) {
@@ -191,7 +194,7 @@ export async function planSwap(client, { tokenIn, tokenOut, amount, slippagePerc
     }],
   });
   const calls = tokenOut === 'ETH' ? [swap, encodeFunctionData({ abi: routerAbi, functionName: 'unwrapWETH9', args: [minOut] })] : [swap];
-  const data = encodeFunctionData({ abi: routerAbi, functionName: 'multicall', args: [BigInt(deadline), calls] });
+  const data = encodeFunctionData({ abi: routerAbi, functionName: 'multicall', args: [BigInt(deadline ?? NO_DEADLINE), calls] });
 
   let approve = null;
   if (tokenIn !== 'ETH') {
@@ -272,7 +275,6 @@ export async function planPonsBuy(client, { token, amount, slippagePercent, from
 
 /** Buys a graduated Pons token in its Uniswap v4 pool through the Universal Router. */
 async function planPonsPoolBuy(client, { launch, amount, slip, from, deadline }) {
-  if (!deadline) throw new Error('A pool buy needs a deadline.');
   const token = getAddress(launch.token);
   const ethPair = launch.pairToken === zeroAddress;
   const pay = ethPair ? 'ETH' : getAddress(launch.pairToken);
@@ -295,10 +297,10 @@ async function planPonsPoolBuy(client, { launch, amount, slip, from, deadline })
   }
   if (out === 0n) throw new Error(`The Uniswap v4 pool for ${tokenInfo.symbol} quotes nothing for this amount.`);
   const minOut = floor(out, slip);
-  const data = encodeV4Buy({ key, zeroForOne, amountIn, minOut, deadline });
+  const data = encodeV4Buy({ key, zeroForOne, amountIn, minOut, deadline: deadline ?? NO_DEADLINE });
 
   // An ERC-20 pair is paid through Permit2: the token approves Permit2, then Permit2 lets the router
-  // pull this amount until the draft expires.
+  // pull this exact amount. The buy uses it up.
   const approvals = [];
   if (!ethPair) {
     const owner = getAddress(from);
@@ -309,8 +311,8 @@ async function planPonsPoolBuy(client, { launch, amount, slip, from, deadline })
       approvals.push({
         to: UNISWAP_V4.permit2,
         valueWei: 0n,
-        data: encodeFunctionData({ abi: permit2Abi, functionName: 'approve', args: [pay, UNISWAP_V4.universalRouter, amountIn, deadline] }),
-        note: `Lets the Uniswap router take ${amount} ${payInfo.symbol} through Permit2 until this buy expires.`,
+        data: encodeFunctionData({ abi: permit2Abi, functionName: 'approve', args: [pay, UNISWAP_V4.universalRouter, amountIn, PERMIT2_NO_EXPIRY] }),
+        note: `Lets the Uniswap router take ${amount} ${payInfo.symbol} through Permit2. The buy uses it up.`,
       });
     }
   }

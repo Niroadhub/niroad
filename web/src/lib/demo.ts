@@ -308,7 +308,7 @@ export function mountDemo() {
     field('to').textContent = p.to;
     field('amount').textContent = p.amount;
     field('note').textContent = p.note;
-    $('[data-demo-meta]').textContent = 'Demo draft. Expires in 30 minutes.';
+    $('[data-demo-meta]').textContent = 'Demo draft.';
     for (const c of p.checks) {
       const li = document.createElement('li');
       li.dataset.state = c.state;
@@ -334,7 +334,7 @@ export function mountDemo() {
     }
     const link = `niroad.netlify.app/sign#d=${encodeDraft({
       v: 1, chainId: 4663, to: '0x0000000000000000000000000000000000000000', value: '0', data: '0x',
-      note: p.note, createdAt: 0, expiresAt: 0,
+      note: p.note, createdAt: 0,
     }).slice(0, 22)}…`;
     say('agent', p.reply, link);
     fill(p);

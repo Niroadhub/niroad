@@ -19,7 +19,6 @@ import { planPonsBuy, planSwap, requireMainnet } from './trade.js';
 
 const config = loadConfig();
 const client = makeClient(config.network);
-const DEFAULT_EXPIRY_MIN = 30;
 
 const server = new McpServer({ name: 'niroad', version: '0.1.0' });
 
@@ -41,8 +40,7 @@ async function tokenInfo(token) {
   return { symbol, decimals };
 }
 
-function buildDraft({ to, valueWei, data, from, subject, note, expiresInMinutes }) {
-  const now = Math.floor(Date.now() / 1000);
+function buildDraft({ to, valueWei, data, from, subject, note }) {
   return {
     v: DRAFT_VERSION,
     chainId: config.network.id,
@@ -53,8 +51,7 @@ function buildDraft({ to, valueWei, data, from, subject, note, expiresInMinutes 
     ...(subject ? { subject: getAddress(subject) } : {}),
     ...(note ? { note } : {}),
     agent: 'Niroad MCP',
-    createdAt: now,
-    expiresAt: now + Math.round((expiresInMinutes ?? DEFAULT_EXPIRY_MIN) * 60),
+    createdAt: Math.floor(Date.now() / 1000),
   };
 }
 
@@ -64,7 +61,6 @@ function handoff(summary, draft) {
     [
       `Draft ready: ${summary}`,
       `Network: ${config.network.name} (chain ${config.network.id})`,
-      `Expires: ${new Date(draft.expiresAt * 1000).toISOString()}`,
       '',
       'Nothing has been sent. Give the user this link to review and sign it in their own wallet:',
       link,
@@ -154,14 +150,13 @@ server.registerTool(
       token: address.optional().describe('ERC-20 token contract. Leave out to send ETH.'),
       from: address.optional().describe('The wallet expected to sign. The sign page warns if a different wallet connects.'),
       note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
-      expiresInMinutes: z.number().min(1).max(1440).optional().describe('Default 30'),
     },
   },
-  async ({ to, amount, token, from, note, expiresInMinutes }) => {
+  async ({ to, amount, token, from, note }) => {
     try {
       checkPolicy(config.policy, { valueWei: token ? 0n : parseEther(amount), counterparty: to });
       if (!token) {
-        const draft = buildDraft({ to, valueWei: parseEther(amount), data: '0x', from, note, expiresInMinutes });
+        const draft = buildDraft({ to, valueWei: parseEther(amount), data: '0x', from, note });
         return handoff(`send ${amount} ETH to ${getAddress(to)}`, draft);
       }
       const { symbol, decimals } = await tokenInfo(token);
@@ -170,7 +165,7 @@ server.registerTool(
         functionName: 'transfer',
         args: [getAddress(to), parseUnits(amount, decimals)],
       });
-      const draft = buildDraft({ to: token, valueWei: 0n, data, from, note, expiresInMinutes });
+      const draft = buildDraft({ to: token, valueWei: 0n, data, from, note });
       return handoff(`send ${amount} ${symbol} to ${getAddress(to)}`, draft);
     } catch (err) {
       return fail(err);
@@ -194,10 +189,9 @@ server.registerTool(
       value: decimal.optional().describe('ETH to attach, in whole ETH. Default "0"'),
       from: address.optional().describe('The wallet expected to sign'),
       note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
-      expiresInMinutes: z.number().min(1).max(1440).optional().describe('Default 30'),
     },
   },
-  async ({ contract, signature, args, value, from, note, expiresInMinutes }) => {
+  async ({ contract, signature, args, value, from, note }) => {
     try {
       const item = parseAbiItem(signature);
       if (item.type !== 'function') throw new Error('Signature must describe a function.');
@@ -208,7 +202,7 @@ server.registerTool(
       const data = encodeFunctionData({ abi: [item], functionName: item.name, args: typed });
       const valueWei = value ? parseEther(value) : 0n;
       checkPolicy(config.policy, { valueWei, counterparty: contract });
-      const draft = buildDraft({ to: contract, valueWei, data, from, note, expiresInMinutes });
+      const draft = buildDraft({ to: contract, valueWei, data, from, note });
       return handoff(`call ${item.name} on ${getAddress(contract)}`, draft);
     } catch (err) {
       return fail(err);
@@ -219,9 +213,9 @@ server.registerTool(
 const asset = z.union([z.literal('ETH'), address]);
 
 // An ERC-20 spend needs an approval first. That is a second draft, signed before the trade.
-function tradeHandoff(plan, draft, { from, expiresInMinutes }, extra) {
+function tradeHandoff(plan, draft, { from }, extra) {
   const link = draftLink(config.signUrl, draft);
-  const lines = [`Draft ready: ${plan.summary}`, ...extra, `Network: ${config.network.name} (chain ${config.network.id})`, `Expires: ${new Date(draft.expiresAt * 1000).toISOString()}`, ''];
+  const lines = [`Draft ready: ${plan.summary}`, ...extra, `Network: ${config.network.name} (chain ${config.network.id})`, ''];
   lines.push('Nothing has been sent.');
   const approvals = plan.approvals ?? (plan.approve ? [plan.approve] : []);
   if (approvals.length) {
@@ -231,7 +225,7 @@ function tradeHandoff(plan, draft, { from, expiresInMinutes }, extra) {
         ? `The wallet has not approved this amount yet, so there are ${count}. The user signs them in order, the trade last:`
         : 'No signer address was given, so Niroad cannot see the current approval. If the trade link fails in simulation, sign this approval first:',
       ...approvals.map((a, i) => {
-        const d = buildDraft({ ...a, from, note: a.note ?? 'Approval for the trade in the last link. It covers this amount only.', expiresInMinutes });
+        const d = buildDraft({ ...a, from, note: a.note ?? 'Approval for the trade in the last link. It covers this amount only.' });
         return `${i + 1}. Approve: ${draftLink(config.signUrl, d)}`;
       }),
       `${approvals.length + 1}. Trade: ${link}`,
@@ -255,18 +249,15 @@ server.registerTool(
       slippagePercent: z.number().min(0.01).max(5).optional().describe('Most the price may move against the user before the swap reverts. Default 1'),
       from: address.optional().describe('The wallet that will sign. Lets Niroad check the current approval.'),
       note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
-      expiresInMinutes: z.number().min(1).max(60).optional().describe('Default 30. The swap itself also expires at this time.'),
     },
   },
   async (input) => {
     try {
       requireMainnet(config.network.id, 'Swapping');
-      const expiresInMinutes = input.expiresInMinutes ?? DEFAULT_EXPIRY_MIN;
-      const deadline = Math.floor(Date.now() / 1000) + Math.round(expiresInMinutes * 60);
-      const plan = await planSwap(client, { ...input, deadline });
+      const plan = await planSwap(client, input);
       checkPolicy(config.policy, { valueWei: plan.tx.valueWei, counterparty: plan.tx.to });
-      const draft = buildDraft({ ...plan.tx, from: input.from, note: input.note, expiresInMinutes });
-      return tradeHandoff(plan, draft, { ...input, expiresInMinutes }, [
+      const draft = buildDraft({ ...plan.tx, from: input.from, note: input.note });
+      return tradeHandoff(plan, draft, input, [
         `Quote: ${plan.quote.out} ${plan.quote.symbol} from the ${plan.quote.fee / 10000}% pool. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`,
       ]);
     } catch (err) {
@@ -287,24 +278,21 @@ server.registerTool(
       from: address.describe('The wallet that will sign. The tokens go here, and Niroad checks its approvals, so it is required.'),
       slippagePercent: z.number().min(0.01).max(5).optional().describe('Default 1'),
       note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
-      expiresInMinutes: z.number().min(1).max(60).optional().describe('Default 30. A pool buy also expires at this time.'),
     },
   },
   async (input) => {
     try {
       requireMainnet(config.network.id, 'Buying on Pons');
-      const expiresInMinutes = input.expiresInMinutes ?? DEFAULT_EXPIRY_MIN;
-      const deadline = Math.floor(Date.now() / 1000) + Math.round(expiresInMinutes * 60);
-      const plan = await planPonsBuy(client, { ...input, deadline });
+      const plan = await planPonsBuy(client, input);
       checkPolicy(config.policy, { valueWei: plan.tx.valueWei, counterparty: plan.tx.to });
-      const draft = buildDraft({ ...plan.tx, from: input.from, subject: input.token, note: input.note, expiresInMinutes });
+      const draft = buildDraft({ ...plan.tx, from: input.from, subject: input.token, note: input.note });
       const where = plan.venue === 'pool' ? 'the Uniswap v4 pool, after the Pons hook takes' : 'the curve, after';
       const extra = [
         `Venue: ${plan.venue === 'pool' ? 'graduated, buying in its Uniswap v4 pool' : 'still on its Pons bonding curve'}.`,
         `Quote: ${plan.quote.out} ${plan.quote.symbol} from ${where} ${(plan.quote.taxBps / 100).toFixed(2)}% in fees and taxes. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`,
       ];
       if (plan.quote.partial) extra.push('The curve has fewer tokens left than this buy would take. It fills what is left and refunds the rest.');
-      return tradeHandoff(plan, draft, { ...input, expiresInMinutes }, extra);
+      return tradeHandoff(plan, draft, input, extra);
     } catch (err) {
       return fail(err);
     }
@@ -330,7 +318,6 @@ server.registerTool(
           d.from ? `Expected signer: ${d.from}` : null,
           d.subject ? `About token: ${d.subject}` : null,
           d.note ? `Note: ${d.note}` : null,
-          `Expires: ${new Date(d.expiresAt * 1000).toISOString()}`,
         ]
           .filter(Boolean)
           .join('\n'),

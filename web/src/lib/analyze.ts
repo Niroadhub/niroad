@@ -214,7 +214,7 @@ async function readSwap(client: PublicClient, d: Draft, s: Extract<Decoded, { ki
   } catch {
     checks.push({ state: 'warn', text: `Uniswap returned no quote for this pair in the ${s.fee / 10000}% pool.` });
   }
-  checks.push({ state: 'info', text: `The swap reverts by itself after ${new Date(Number(s.deadline) * 1000).toLocaleString()}.` });
+  deadlineCheck(s.deadline, 'swap', checks);
 }
 
 async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'ponsBuy' }>, reading: Reading, checks: Check[], signer?: `0x${string}`) {
@@ -303,7 +303,7 @@ async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
   } catch {
     checks.push({ state: 'warn', text: 'The Uniswap v4 quoter returned no price for this pool.' });
   }
-  checks.push({ state: 'info', text: `The buy reverts by itself after ${new Date(Number(b.deadline) * 1000).toLocaleString()}.` });
+  deadlineCheck(b.deadline, 'buy', checks);
 }
 
 async function readPermit2Approve(client: PublicClient, a: Extract<Decoded, { kind: 'permit2Approve' }>, reading: Reading, checks: Check[]) {
@@ -317,18 +317,26 @@ async function readPermit2Approve(client: PublicClient, a: Extract<Decoded, { ki
     ? { state: 'ok', text: 'The app is the Uniswap Universal Router. Approvals like this come before a Uniswap v4 buy paid in a token.' }
     : { state: 'warn', text: `The app is ${a.spender}, not the Uniswap Universal Router. Sign only if you know it.` });
   if (unlimited) checks.push({ state: 'warn', text: 'This is an unlimited approval. That app can take every unit of this token you hold through Permit2.' });
-  checks.push({ state: 'info', text: `It lapses on its own at ${new Date(a.expiration * 1000).toLocaleString()}.` });
+  checks.push(a.expiration >= 2 ** 48 - 1
+    ? { state: 'info', text: 'It has no end date. A trade that takes this amount uses it up.' }
+    : { state: 'info', text: `It lapses on its own at ${new Date(a.expiration * 1000).toLocaleString()}.` });
+}
+
+// Niroad drafts trades with no time limit. Links from older versions, or other agents, may still carry one.
+function deadlineCheck(deadline: bigint, what: 'swap' | 'buy', checks: Check[]) {
+  if (deadline >= 1n << 255n) {
+    checks.push({ state: 'info', text: `The ${what} has no time limit.` });
+    return;
+  }
+  const at = new Date(Number(deadline) * 1000).toLocaleString();
+  checks.push(Number(deadline) < Date.now() / 1000
+    ? { state: 'warn', text: `The ${what} had to land before ${at}. It would revert now. Ask your agent for a new draft.` }
+    : { state: 'info', text: `The ${what} reverts by itself after ${at}.` });
 }
 
 export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading> {
   const reading = offlineReading(d);
   const checks: Check[] = [];
-  const now = Math.floor(Date.now() / 1000);
-
-  if (d.expiresAt && now > d.expiresAt) {
-    checks.push({ state: 'warn', text: `This draft expired at ${new Date(d.expiresAt * 1000).toLocaleString()}. Ask your agent for a new one.` });
-    reading.canSign = false;
-  }
   if (signer && d.from && signer.toLowerCase() !== d.from.toLowerCase()) {
     checks.push({ state: 'warn', text: `The agent drafted this for ${d.from}, but you connected ${signer}.` });
   }

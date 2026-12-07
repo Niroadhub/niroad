@@ -5,6 +5,18 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Drafts no longer expire',
+    items: [
+      'A draft link stays open until you sign or discard it. The 30-minute limit and the expiresInMinutes input are gone from every tool.',
+      'Swaps and Pons pool buys carry no deadline on chain either. The minimum in each draft still protects the price, however late you sign.',
+      'A Permit2 approval for a token-paid pool buy has no end date. It covers the exact amount, and the buy uses it up.',
+      'Links made before this change keep their own deadline, and the sign page warns when one has passed.',
+    ],
+  },
+  {
+    commit: '7abc7bd',
+    date: '2026-12-07',
+    time: '21:28',
     title: 'Connect a wallet from any page',
     items: [
       'A Connect wallet button sits in the header. It shows your address, the network, your ETH and, once the token is live, your $NIROAD.',

@@ -50,7 +50,7 @@ test('drafts an ETH transfer into a decodable link', async () => {
   assert.equal(d.value, '50000000000000000');
   assert.equal(d.data, '0x');
   assert.equal(d.note, 'Rent split');
-  assert.ok(d.expiresAt - d.createdAt === 1800);
+  assert.equal(d.expiresAt, undefined);
   await client.close();
 });
 

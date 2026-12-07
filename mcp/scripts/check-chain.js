@@ -63,11 +63,10 @@ await step('SwapRouter02.WETH9() matches the WETH in the Pons docs', async () =>
 });
 
 const override = [{ address: PROBE, balance: parseEther('10') }];
-const deadline = Math.floor(Date.now() / 1000) + 1800;
 const token = getAddress(arg('token') ?? PONS_TOKEN);
 
 await step(`swap 0.001 ETH for ${token} simulates through the router`, async () => {
-  const plan = await planSwap(client, { tokenIn: 'ETH', tokenOut: token, amount: '0.001', deadline });
+  const plan = await planSwap(client, { tokenIn: 'ETH', tokenOut: token, amount: '0.001' });
   const { data } = await client.call({ account: PROBE, to: plan.tx.to, data: plan.tx.data, value: plan.tx.valueWei, stateOverride: override });
   const results = decodeFunctionResult({ abi: routerAbi, functionName: 'multicall', data });
   const out = decodeFunctionResult({ abi: routerAbi, functionName: 'exactInputSingle', data: results[0] });
@@ -75,7 +74,7 @@ await step(`swap 0.001 ETH for ${token} simulates through the router`, async () 
 });
 
 await step(`swap ${token} back to ETH builds a plan with an approval first`, async () => {
-  const plan = await planSwap(client, { tokenIn: token, tokenOut: 'ETH', amount: '1', from: PROBE, deadline });
+  const plan = await planSwap(client, { tokenIn: token, tokenOut: 'ETH', amount: '1', from: PROBE });
   if (!plan.approve) throw new Error('expected an approval link for a wallet with no allowance');
   return plan.summary;
 });
@@ -89,7 +88,7 @@ if (!pons) {
   if (launch) {
     console.log(`INFO  launch ${pons}: exists ${launch.exists}, phase ${launch.phase}, curve ${launch.curve}, pair ${launch.pairToken}`);
     if (launch.phase === PHASE.pool) await step(`Pons buy of 0.0005 ETH of ${pons} simulates in its Uniswap v4 pool`, async () => {
-      const plan = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE, deadline });
+      const plan = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE });
       if (plan.tx.valueWei === 0n) throw new Error('this launch is paired with a token; the check only simulates ETH pairs');
       const v4 = decodeV4Buy(plan.tx.data);
       if (getAddress(v4.poolKey.hooks) !== PONS.hook) throw new Error('the pool key does not carry the Pons hook');
@@ -109,7 +108,7 @@ if (!pons) {
       return `${plan.summary}; the pool pays ${got} raw units against a same-block quote of ${quoted}${got === quoted ? ' (equal)' : ''}`;
     });
     else await step(`Pons buy of 0.0005 ETH of ${pons} simulates on the curve`, async () => {
-      const plan = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE, deadline });
+      const plan = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE });
       if (plan.tx.valueWei === 0n) throw new Error('this launch is paired with a token; the check only simulates ETH pairs');
       const { data } = await client.call({ account: PROBE, to: plan.tx.to, data: plan.tx.data, value: plan.tx.valueWei, stateOverride: override });
       const got = decodeFunctionResult({ abi: ponsCurveAbi, functionName: 'buy', data });

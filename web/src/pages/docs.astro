@@ -31,8 +31,7 @@ const linkShape = `{
   "value": "50000000000000000",
   "data": "0x",
   "note": "Your half of Friday's dinner, as you asked.",
-  "createdAt": 1765100000,
-  "expiresAt": 1765101800
+  "createdAt": 1765100000
 }`;
 ---
 <Base title="Docs" description="Install the Niroad MCP server, set spending limits, and see exactly what an agent can draft and what the sign page checks before you sign on Robinhood Chain.">
@@ -109,10 +108,10 @@ const linkShape = `{
       <section id="tools">
         <h2>Tools</h2>
         <dl class="tooldefs">
-          <div><dt><code>niroad_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
+          <div><dt><code>niroad_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>. Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
           <div><dt><code>niroad_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.<span class="tooldefs__ask">Ask: “Approve the Uniswap router to spend 100 USDG.”</span></dd></div>
-          <div><dt><code>niroad_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
-          <div><dt><code>niroad_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Picks the curve or, after graduation, the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
+          <div><dt><code>niroad_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>. Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
+          <div><dt><code>niroad_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>. Picks the curve or, after graduation, the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
           <div><dt><code>niroad_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.<span class="tooldefs__ask">Ask: “How much USDG is in my wallet?”</span></dd></div>
           <div><dt><code>niroad_read_draft</code></dt><dd>Decodes a Niroad link back into its fields.<span class="tooldefs__ask">Ask: “Check the draft you just made before I open it.”</span></dd></div>
           <div><dt><code>niroad_network</code></dt><dd>Reports the network, RPC, sign page and your limits.<span class="tooldefs__ask">Ask: “Which network are you on, and what are my limits?”</span></dd></div>
@@ -140,7 +139,7 @@ const linkShape = `{
         <p>
           Swaps go through the Uniswap v3 SwapRouter02 at <code>0xCaf681a66D020601342297493863E78C959E5cb2</code>, the address in
           Uniswap's deployment list for Robinhood Chain. Niroad asks the QuoterV2 for every fee tier, keeps the best, and sets the
-          least you accept from your slippage. The swap goes to whoever signs, and it reverts by itself when the draft expires.
+          least you accept from your slippage. The swap goes to whoever signs. Drafts have no time limit: the minimum protects the price, however late you sign.
         </p>
         <p>
           Pons buys go straight to the token's bonding curve, found through the Pons v2 launch factory at
@@ -156,7 +155,7 @@ const linkShape = `{
         <p>
           When you pay with a token rather than ETH, the trade needs an approval first. Niroad checks your current allowance and,
           if it is short, gives you an approval for that exact amount before the trade. A graduated pool paid in a token goes
-          through Permit2, so that can be two approvals: the token to Permit2, then Permit2 to the router until the draft expires.
+          through Permit2, so that can be two approvals: the token to Permit2, then Permit2 to the router for that amount, which the trade uses up.
         </p>
       </section>
 
@@ -170,7 +169,7 @@ const linkShape = `{
           <li>Once you connect, it simulates the transaction from your address and estimates the network fee.</li>
           <li>For a swap, it confirms the Uniswap router, shows who receives the output, and puts a live quote next to the draft's minimum.</li>
           <li>For a Pons buy, it confirms on the Pons factory that the contract is that token's bonding curve and re-prices the buy.</li>
-          <li>It refuses expired drafts and drafts for any chain other than Robinhood Chain and its testnet.</li>
+          <li>It refuses drafts for any chain other than Robinhood Chain and its testnet.</li>
         </ul>
         <p>It cannot tell you whether a contract is honest. A call it cannot decode is shown as a warning, and only you can decide whether you asked for it.</p>
       </section>

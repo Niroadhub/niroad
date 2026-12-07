@@ -49,7 +49,6 @@ function normalize(d) {
     value: String(d.value),
     data: d.data.toLowerCase(),
     createdAt: Number(d.createdAt),
-    expiresAt: Number(d.expiresAt),
   };
   if (d.from) out.from = getAddress(d.from);
   // The token a call is about, when the call data alone does not name it (a Pons curve buy). The sign page verifies it on chain.

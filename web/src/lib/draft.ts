@@ -12,7 +12,6 @@ export type Draft = {
   note?: string;
   agent?: string;
   createdAt: number;
-  expiresAt: number;
 };
 
 function fromBase64Url(s: string) {
@@ -57,7 +56,6 @@ export function decodeDraft(payload: string): Draft {
     note: d.note ? String(d.note).slice(0, 280) : undefined,
     agent: d.agent ? String(d.agent).slice(0, 40) : undefined,
     createdAt: Number(d.createdAt) || 0,
-    expiresAt: Number(d.expiresAt) || 0,
   };
 }
 

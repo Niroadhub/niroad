@@ -44,10 +44,10 @@ Once it is published to npm, the config becomes `"command": "npx", "args": ["-y"
 
 | Tool | Writes a draft | Inputs |
 |---|---|---|
-| `niroad_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note`, `expiresInMinutes` (default 30) |
-| `niroad_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note`, `expiresInMinutes` |
-| `niroad_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`, `expiresInMinutes` (at most 60). Uniswap v3 SwapRouter02, mainnet only. |
-| `niroad_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`, `expiresInMinutes`. Pons v2 launches: the bonding curve before graduation, the Uniswap v4 pool (Universal Router, Permit2 for token pairs) after. Mainnet only. |
+| `niroad_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note` |
+| `niroad_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note` |
+| `niroad_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`. Uniswap v3 SwapRouter02, mainnet only. |
+| `niroad_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`. Pons v2 launches: the bonding curve before graduation, the Uniswap v4 pool (Universal Router, Permit2 for token pairs) after. Mainnet only. |
 | `niroad_balance` | no | `address`, optional `token` |
 | `niroad_read_draft` | no | `link` |
 | `niroad_network` | no | none |
@@ -56,7 +56,7 @@ Token decimals are read from the chain, so `amount: "25"` on USDG means 25 USDG.
 
 ## Draft links
 
-`<sign url>#d=<base64url JSON>`. The JSON holds `v`, `chainId`, `to`, `value` (wei, as a string), `data`, and optionally `from`, `note`, `agent`, `createdAt`, `expiresAt`.
+`<sign url>#d=<base64url JSON>`. The JSON holds `v`, `chainId`, `to`, `value` (wei, as a string), `data`, and optionally `from`, `note`, `agent`, `createdAt`. Drafts have no time limit.
 
 Browsers never send the part after `#` to a server. Anyone who has the link can read the draft, so treat it like any other payment request.
 

@@ -111,7 +111,7 @@ export function mountSignPage() {
     const noteRow = field('note-row');
     noteRow.hidden = !draft.note;
     field('note').textContent = draft.note ?? '';
-    $('[data-expiry]').textContent = draft.expiresAt ? `Expires ${new Date(draft.expiresAt * 1000).toLocaleString()}` : '';
+    $('[data-created]').textContent = draft.createdAt ? `Drafted ${new Date(draft.createdAt * 1000).toLocaleString()}` : '';
     renderChecks([{ state: 'pending', text: 'Reading Robinhood Chain…' }]);
     renderReading(offlineReading(draft));
     show('draft');
@@ -184,7 +184,6 @@ export function mountSignPage() {
       note: 'A testnet example. Signing it burns 0.0001 testnet ETH, which has no value.',
       agent: 'Niroad example',
       createdAt: now,
-      expiresAt: now + 3600,
     }));
   });
 
