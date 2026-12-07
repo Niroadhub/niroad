@@ -12,3 +12,7 @@ dist/
 
 # Local Claude Code skills and settings
 .claude/
+
+# Private notes, kept on this machine only
+LAUNCH.md
+ANTISLOP-GATE.md
