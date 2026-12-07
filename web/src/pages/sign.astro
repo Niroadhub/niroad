@@ -3,12 +3,12 @@ import Base from '../layouts/Base.astro';
 import Signature from '../components/Signature.astro';
 import '../styles/sheet.css';
 ---
-<Base title="Sign a draft" description="Open a draft your agent made with Cosign, read it in plain words, check it against Robinhood Chain, and sign it in your own wallet.">
+<Base title="Sign a draft" description="Open a draft your agent made with Niroad, read it in plain words, check it against Robinhood Chain, and sign it in your own wallet.">
   <section class="signpage wrap grid" aria-labelledby="sign-title">
     <div class="signpage__intro">
       <h1 id="sign-title" class="signpage__title" data-split="lines" data-intro>Read it. Then sign it.</h1>
       <p class="signpage__lead">
-        Cosign reads the draft from the link itself and checks it against the chain. Nothing is sent until you
+        Niroad reads the draft from the link itself and checks it against the chain. Nothing is sent until you
         approve it in your wallet.
       </p>
       <p class="signpage__foot">Your draft never leaves this browser tab. It lives in the part of the link after the #.</p>
@@ -59,13 +59,13 @@ import '../styles/sheet.css';
             <div class="field field--r"><dt>Network</dt><dd class="mono" data-f="network"></dd></div>
             <div class="field field--wide" data-f="note-row" hidden>
               <dt>Note from the agent</dt>
-              <dd><span data-f="note"></span><span class="hint">Written by the agent. Cosign does not verify it.</span></dd>
+              <dd><span data-f="note"></span><span class="hint">Written by the agent. Niroad does not verify it.</span></dd>
             </div>
           </dl>
         </section>
 
-        <section class="sheet__part" aria-label="Checked by Cosign" aria-live="polite">
-          <h3 class="sheet__part-title">Checked by Cosign</h3>
+        <section class="sheet__part" aria-label="Checked by Niroad" aria-live="polite">
+          <h3 class="sheet__part-title">Checked by Niroad</h3>
           <ul class="checks" data-checks>
             <li data-state="pending">Reading Robinhood Chain…</li>
           </ul>

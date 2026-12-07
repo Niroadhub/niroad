@@ -1,4 +1,4 @@
-// Evidence behind the trades Cosign drafts. Every number here comes from `npm run check:chain` in mcp/.
+// Evidence behind the trades Niroad drafts. Every number here comes from `npm run check:chain` in mcp/.
 const UNISWAP_DEPLOYMENTS = 'https://developers.uniswap.org/docs/protocols/v3/deployments/v3-robinhood-chain-deployments';
 const PONS_CONTRACTS = 'https://pons-labs-llc.mintlify.site/developers/contracts';
 
@@ -24,7 +24,7 @@ export const contracts = [
   {
     name: 'Pons v2 factory',
     address: '0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e',
-    use: 'Cosign asks it which curve or pool belongs to a token, and whether it has graduated, before drafting a Pons buy.',
+    use: 'Niroad asks it which curve or pool belongs to a token, and whether it has graduated, before drafting a Pons buy.',
     source: { label: 'Pons developer docs, contracts', href: PONS_CONTRACTS },
   },
   {
@@ -95,7 +95,7 @@ export const lastCheck = {
   ],
 };
 
-export const tests = { count: 19, files: ['server.test.js', 'trade.test.js'] };
+export const tests = { count: 20, files: ['server.test.js', 'trade.test.js'] };
 
-// Real transactions signed through Cosign, added by hand: { hash, what, date }.
+// Real transactions signed through Niroad, added by hand: { hash, what, date }.
 export const transactions: { hash: string; what: string; date: string }[] = [];

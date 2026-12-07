@@ -47,10 +47,10 @@ export function plan(input: string): Plan {
   const num = low.match(/(\d+(?:[.,]\d+)?)/)?.[1]?.replace(',', '.') ?? null;
 
   if (/\b(sell|bridge|stake)\b/.test(low)) {
-    return { kind: 'reply', text: 'Selling, bridging and staking are not built yet. Cosign drafts transfers, approvals, Uniswap swaps and Pons buys.' };
+    return { kind: 'reply', text: 'Selling, bridging and staking are not built yet. Niroad drafts transfers, approvals, Uniswap swaps and Pons buys.' };
   }
   if (/\bpons\b/.test(low) || (/\bbuy\b/.test(low) && !/\bswap\b/.test(low))) {
-    return { kind: 'reply', text: 'A Pons buy needs the launch token address and your wallet address, so this demo leaves it out. The real tool is cosign_draft_pons_buy.' };
+    return { kind: 'reply', text: 'A Pons buy needs the launch token address and your wallet address, so this demo leaves it out. The real tool is niroad_draft_pons_buy.' };
   }
   if (/\b(swap|trade|exchange)\b/.test(low)) {
     const pair = [...text.matchAll(/\b(ETH|USDG|TSLA|NVDA|AAPL|AMZN|MSFT|META|PLTR|SPY)\b/gi)].map((m) => m[1].toUpperCase());
@@ -58,7 +58,7 @@ export function plan(input: string): Plan {
     if (!num) return { kind: 'reply', text: `How much ${from}? For example: swap 0.05 ETH for NVDA.` };
     if (from === to) return { kind: 'reply', text: 'Those are the same token. Name two different ones.' };
     if (from === 'ETH' && Number(num) > MAX_ETH) {
-      return { kind: 'reply', text: `Refused: ${num} ETH is above COSIGN_MAX_ETH (${MAX_ETH}). Nothing was drafted.` };
+      return { kind: 'reply', text: `Refused: ${num} ETH is above NIROAD_MAX_ETH (${MAX_ETH}). Nothing was drafted.` };
     }
     return {
       kind: 'draft',
@@ -108,7 +108,7 @@ export function plan(input: string): Plan {
     if (tok === 'ETH' && amount > MAX_ETH) {
       return {
         kind: 'reply',
-        text: `Refused: ${num} ETH is above COSIGN_MAX_ETH (${MAX_ETH}). Nothing was drafted. Raise the limit in your config if you meant it.`,
+        text: `Refused: ${num} ETH is above NIROAD_MAX_ETH (${MAX_ETH}). Nothing was drafted. Raise the limit in your config if you meant it.`,
       };
     }
     if (!addr && !name) return { kind: 'reply', text: `Who should receive ${num} ${tok}? Give me a 0x address.` };

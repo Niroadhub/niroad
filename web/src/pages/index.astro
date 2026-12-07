@@ -15,7 +15,7 @@ import '../styles/sheet.css';
       <div class="hero__copy">
         <h1 id="hero-title" class="hero__title" data-split="lines" data-intro>Your agent drafts. You sign.</h1>
         <p class="hero__lead">
-          Cosign is an MCP server for Robinhood Chain. <span class="hero__more">Claude, Cursor or any MCP client
+          Niroad is an MCP server for Robinhood Chain. <span class="hero__more">Claude, Cursor or any MCP client
           can prepare a transfer or a contract call. </span>Nothing is sent until you read the draft in plain
           words and sign it in your own wallet.
         </p>
@@ -38,14 +38,14 @@ import '../styles/sheet.css';
         <h2 id="statement-title" class="statement__text" data-split="lines">Handing an agent your private key is the fastest way to lose a wallet.</h2>
         <p class="statement__more" data-reveal="fade">
           Stock tokens on Robinhood Chain trade around the clock, and agents are starting to trade them.
-          With Cosign, the agent writes the transaction and your wallet stays the only thing that can send it.
+          With Niroad, the agent writes the transaction and your wallet stays the only thing that can send it.
         </p>
       </div>
       <figure class="statement__pad" data-statement-card>
         <div class="sheet statement__sheet">
           <header class="sheet__head">
             <p class="sheet__kind">Agent setup</p>
-            <p class="label">What Cosign asks for</p>
+            <p class="label">What Niroad asks for</p>
           </header>
           <dl class="statement__form">
             <div class="statement__row">
@@ -70,7 +70,7 @@ import '../styles/sheet.css';
             </div>
           </dl>
           <figcaption class="statement__caption">
-            Cosign has no field for a private key. Not on the sign page, not in the MCP server.
+            Niroad has no field for a private key. Not on the sign page, not in the MCP server.
           </figcaption>
         </div>
       </figure>
@@ -103,16 +103,16 @@ import '../styles/sheet.css';
       <h2 id="install-title" class="section-title" data-split="lines">Install it in one config block</h2>
       <ol class="install__steps">
         <li>
-          <h3>Add Cosign to your MCP client</h3>
+          <h3>Add Niroad to your MCP client</h3>
           <p>{site.npmPublished ? 'Paste' : <>{site.github ? <a class="inline" href={site.github} rel="noopener" target="_blank">Clone the repository</a> : 'Clone the repository'}, then paste</>} the block into Claude Desktop, Claude Code, Cursor or any client that runs MCP servers over stdio.</p>
         </li>
         <li>
           <h3>Ask for a transaction in your own words</h3>
-          <p>For example: send 20 USDG to my sister's wallet. The agent replies with a Cosign link.</p>
+          <p>For example: send 20 USDG to my sister's wallet. The agent replies with a Niroad link.</p>
         </li>
         <li>
           <h3>Open the link and sign it yourself</h3>
-          <p>Read what Cosign decoded from the chain, then approve it in your wallet. Or discard it.</p>
+          <p>Read what Niroad decoded from the chain, then approve it in your wallet. Or discard it.</p>
         </li>
       </ol>
     </div>
@@ -120,14 +120,14 @@ import '../styles/sheet.css';
       <CopyBlock code={installConfig} label="MCP config" />
       <p class="install__note label">
         {site.npmPublished
-          ? 'COSIGN_MAX_ETH caps the ETH in any single draft.'
-          : <>Not on npm yet, so this runs from a copy of the repository. <a class="inline" href="/docs#install">The docs have the two commands</a>. COSIGN_MAX_ETH caps the ETH in any single draft.</>}
+          ? 'NIROAD_MAX_ETH caps the ETH in any single draft.'
+          : <>Not on npm yet, so this runs from a copy of the repository. <a class="inline" href="/docs#install">The docs have the two commands</a>. NIROAD_MAX_ETH caps the ETH in any single draft.</>}
       </p>
     </div>
   </section>
 
   <section class="clauses wrap" aria-labelledby="clauses-title">
-    <h2 id="clauses-title" class="section-title" data-split="lines">What Cosign will never do</h2>
+    <h2 id="clauses-title" class="section-title" data-split="lines">What Niroad will never do</h2>
     <ol class="clauses__list">
       {clauses.map((c, i) => (
         <li class="clause" data-reveal="ink">
@@ -142,7 +142,7 @@ import '../styles/sheet.css';
   <section class="token wrap grid" id="token" aria-labelledby="token-title">
     <div class="token__intro">
       <h2 id="token-title" class="token__title" data-split="lines">{site.ticker}</h2>
-      <p class="token__lead">The memecoin for people who think agents should draft and humans should sign. Cosign stays free to use, with or without it.</p>
+      <p class="token__lead">The memecoin for people who think agents should draft and humans should sign. Niroad stays free to use, with or without it.</p>
       <div class="token__actions">
         {token.ponsUrl
           ? <a class="btn btn--sign" href={token.ponsUrl} rel="noopener" target="_blank">Buy on Pons</a>

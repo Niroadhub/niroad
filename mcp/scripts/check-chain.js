@@ -13,7 +13,7 @@ const WETH_FROM_DOCS = getAddress('0x0bd7d308f8e1639fab988df18a8011f41eacad73');
 const PROBE = getAddress('0x00000000000000000000000000000000c05160e0');
 
 const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > -1 ? process.argv[i + 1] : undefined; };
-const config = loadConfig({ ...process.env, COSIGN_NETWORK: 'mainnet' });
+const config = loadConfig({ ...process.env, NIROAD_NETWORK: 'mainnet' });
 const client = makeClient(config.network);
 let failed = 0;
 const pass = (m) => console.log(`PASS  ${m}`);
@@ -42,7 +42,7 @@ if (reachable) {
   console.log(`INFO  block ${block.number} at ${new Date(Number(block.timestamp) * 1000).toISOString()}`);
 }
 if (!reachable) {
-  console.log('\nThe RPC did not answer. Check COSIGN_RPC_URL in mcp/.env.local.');
+  console.log('\nThe RPC did not answer. Check NIROAD_RPC_URL in mcp/.env.local.');
   process.exit(1);
 }
 

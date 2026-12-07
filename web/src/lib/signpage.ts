@@ -92,7 +92,7 @@ export function mountSignPage() {
       return fail((err as Error).message);
     }
     const net = networkFor(draft.chainId);
-    if (!net) return fail(`This draft is for chain ${draft.chainId}. Cosign only signs on Robinhood Chain (4663) and its testnet (46630).`);
+    if (!net) return fail(`This draft is for chain ${draft.chainId}. Niroad only signs on Robinhood Chain (4663) and its testnet (46630).`);
 
     closed = false;
     account = null;
@@ -184,7 +184,7 @@ export function mountSignPage() {
     const payload = payloadFrom(input.value);
     if (!payload) {
       input.setAttribute('aria-invalid', 'true');
-      pasteError.textContent = 'That is not a Cosign link. It should end in #d= followed by a long code.';
+      pasteError.textContent = 'That is not a Niroad link. It should end in #d= followed by a long code.';
       return;
     }
     input.removeAttribute('aria-invalid');
@@ -201,7 +201,7 @@ export function mountSignPage() {
       value: parseEther('0.0001').toString(),
       data: '0x',
       note: 'A testnet example. Signing it burns 0.0001 testnet ETH, which has no value.',
-      agent: 'Cosign example',
+      agent: 'Niroad example',
       createdAt: now,
       expiresAt: now + 3600,
     }));

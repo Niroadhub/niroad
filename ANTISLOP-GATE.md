@@ -1,4 +1,4 @@
-# antislop Delivery Gate: Cosign web
+# antislop Delivery Gate: Niroad web
 
 Mode: During. Run on the production build (`web/dist`) served locally, 2026-12-07.
 Evidence folder: `web/.shots/` (screenshots, report.json per page, audit.txt).

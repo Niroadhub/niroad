@@ -1,6 +1,6 @@
-# Cosign web
+# Niroad web
 
-The Cosign site: landing page, docs, and the sign page at `/sign`. Astro, static output.
+The Niroad site: landing page, docs, and the sign page at `/sign`. Astro, static output.
 
 ```bash
 npm install

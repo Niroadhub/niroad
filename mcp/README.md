@@ -1,6 +1,6 @@
-# cosign-mcp
+# niroad-mcp
 
-An MCP server that lets an AI agent draft Robinhood Chain transactions. It holds no key and signs nothing. Each draft comes back as a link to the Cosign sign page, where you read it in plain words and sign it in your own wallet.
+An MCP server that lets an AI agent draft Robinhood Chain transactions. It holds no key and signs nothing. Each draft comes back as a link to the Niroad sign page, where you read it in plain words and sign it in your own wallet.
 
 ## Install
 
@@ -9,8 +9,8 @@ Node 20 or newer.
 Not on npm yet. Run it from this repository:
 
 ```bash
-git clone https://github.com/Niroadhub/cosign cosign
-cd cosign/mcp
+git clone https://github.com/Niroadhub/niroad
+cd niroad/mcp
 npm install
 ```
 
@@ -19,38 +19,38 @@ Then add it to your MCP client config (Claude Desktop, Cursor, or any client tha
 ```json
 {
   "mcpServers": {
-    "cosign": {
+    "niroad": {
       "command": "node",
-      "args": ["/absolute/path/to/cosign/mcp/src/index.js"],
-      "env": { "COSIGN_NETWORK": "testnet", "COSIGN_MAX_ETH": "0.1" }
+      "args": ["/absolute/path/to/niroad/mcp/src/index.js"],
+      "env": { "NIROAD_NETWORK": "testnet", "NIROAD_MAX_ETH": "0.1" }
     }
   }
 }
 ```
 
-Once it is published to npm, the config becomes `"command": "npx", "args": ["-y", "cosign-mcp"]`.
+Once it is published to npm, the config becomes `"command": "npx", "args": ["-y", "niroad-mcp"]`.
 
 ## Settings
 
 | Variable | Default | What it does |
 |---|---|---|
-| `COSIGN_NETWORK` | `mainnet` | `mainnet` (chain 4663) or `testnet` (chain 46630). Start on testnet. |
-| `COSIGN_MAX_ETH` | no limit | Refuses any draft that attaches more ETH than this. Token amounts are not limited. |
-| `COSIGN_ALLOW_TO` | anyone | Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts. |
-| `COSIGN_RPC_URL` | public RPC | Your own Robinhood Chain RPC. |
-| `COSIGN_SIGN_URL` | `https://niroad.netlify.app/sign` | Where draft links point. Change it if you host the sign page yourself. |
+| `NIROAD_NETWORK` | `mainnet` | `mainnet` (chain 4663) or `testnet` (chain 46630). Start on testnet. |
+| `NIROAD_MAX_ETH` | no limit | Refuses any draft that attaches more ETH than this. Token amounts are not limited. |
+| `NIROAD_ALLOW_TO` | anyone | Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts. |
+| `NIROAD_RPC_URL` | public RPC | Your own Robinhood Chain RPC. |
+| `NIROAD_SIGN_URL` | `https://niroad.netlify.app/sign` | Where draft links point. Change it if you host the sign page yourself. |
 
 ## Tools
 
 | Tool | Writes a draft | Inputs |
 |---|---|---|
-| `cosign_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note`, `expiresInMinutes` (default 30) |
-| `cosign_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note`, `expiresInMinutes` |
-| `cosign_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`, `expiresInMinutes` (at most 60). Uniswap v3 SwapRouter02, mainnet only. |
-| `cosign_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`, `expiresInMinutes`. Pons v2 launches: the bonding curve before graduation, the Uniswap v4 pool (Universal Router, Permit2 for token pairs) after. Mainnet only. |
-| `cosign_balance` | no | `address`, optional `token` |
-| `cosign_read_draft` | no | `link` |
-| `cosign_network` | no | none |
+| `niroad_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note`, `expiresInMinutes` (default 30) |
+| `niroad_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note`, `expiresInMinutes` |
+| `niroad_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`, `expiresInMinutes` (at most 60). Uniswap v3 SwapRouter02, mainnet only. |
+| `niroad_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`, `expiresInMinutes`. Pons v2 launches: the bonding curve before graduation, the Uniswap v4 pool (Universal Router, Permit2 for token pairs) after. Mainnet only. |
+| `niroad_balance` | no | `address`, optional `token` |
+| `niroad_read_draft` | no | `link` |
+| `niroad_network` | no | none |
 
 Token decimals are read from the chain, so `amount: "25"` on USDG means 25 USDG.
 
@@ -74,7 +74,7 @@ The server tests run it over stdio with the MCP SDK client: tool list, ETH trans
 
 `npm run check:chain` makes read-only calls to Robinhood Chain mainnet: the router, quoter and Pons factory exist, the router's WETH matches, and a 0.001 ETH swap simulates through the router. It also checks the Pons hook, Universal Router, v4 Quoter and Permit2 have code. Add `-- --pons <token>` to also simulate a buy of an ETH-paired Pons launch: on its curve, or in its v4 pool, where the quote, the buy and your balance run in one simulated block and must agree. It sends nothing. Every trade is an `eth_call` from a placeholder address with its balance overridden.
 
-Without `COSIGN_RPC_URL`, Cosign uses the official RPC and falls back to dRPC's public endpoint (`robinhood.drpc.org`) when the official one does not answer. To use your own RPC, put `COSIGN_RPC_URL=<url>` in `mcp/.env.local`. Git ignores that file. The script prints the RPC host, never the key.
+Without `NIROAD_RPC_URL`, Niroad uses the official RPC and falls back to dRPC's public endpoint (`robinhood.drpc.org`) when the official one does not answer. To use your own RPC, put `NIROAD_RPC_URL=<url>` in `mcp/.env.local`. Git ignores that file. The script prints the RPC host, never the key.
 
 ## Network values
 

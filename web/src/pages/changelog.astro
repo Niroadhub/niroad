@@ -8,11 +8,11 @@ import '../styles/paper.css';
 const commitUrl = (hash: string) => (site.github ? `${site.github.replace(/\/$/, '')}/commit/${hash}` : null);
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-<Base title="Changelog" description="Every change to Cosign, the MCP server and the sign page, newest first, written from the commit history.">
+<Base title="Changelog" description="Every change to Niroad, the MCP server and the sign page, newest first, written from the commit history.">
   <section class="paper wrap grid" aria-labelledby="log-title">
     <div class="paper__intro">
       <h1 id="log-title" class="paper__title" data-split="lines" data-intro>Changelog.</h1>
-      <p class="paper__lead">What changed in Cosign, newest first. One entry per commit.</p>
+      <p class="paper__lead">What changed in Niroad, newest first. One entry per commit.</p>
       <p class="paper__foot">
         {site.github
           ? 'Each short code links to its commit.'

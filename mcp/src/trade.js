@@ -114,7 +114,7 @@ export function decodeV4Buy(data) {
 
 export function requireMainnet(chainId, what) {
   if (chainId !== MAINNET) {
-    throw new Error(`${what} works on Robinhood Chain mainnet only. Cosign knows of no ${what === 'Swapping' ? 'Uniswap' : 'Pons'} deployment on the testnet.`);
+    throw new Error(`${what} works on Robinhood Chain mainnet only. Niroad knows of no ${what === 'Swapping' ? 'Uniswap' : 'Pons'} deployment on the testnet.`);
   }
 }
 
@@ -225,11 +225,11 @@ export async function planPonsBuy(client, { token, amount, slippagePercent, from
   const slip = slippageBps(slippagePercent);
   const launch = await client.readContract({ address: PONS.factory, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [getAddress(token)] });
   if (!launch.exists) {
-    throw new Error('This token was not launched by the current Pons v2 factory. Cosign drafts buys for that factory only, not for Pons v3 or older stacks.');
+    throw new Error('This token was not launched by the current Pons v2 factory. Niroad drafts buys for that factory only, not for Pons v3 or older stacks.');
   }
   if (launch.phase === PHASE.swept) throw new Error('This curve sold out and its Uniswap v4 pool is not open yet. Pons usually opens it within a few dozen blocks. Try again in a minute.');
   if (launch.phase === PHASE.pool) return planPonsPoolBuy(client, { launch: { ...launch, token }, amount, slip, from, deadline });
-  if (launch.phase !== PHASE.curve) throw new Error('This launch is in a recovery state on Pons. Cosign will not draft a buy for it.');
+  if (launch.phase !== PHASE.curve) throw new Error('This launch is in a recovery state on Pons. Niroad will not draft a buy for it.');
   const curve = getAddress(launch.curve);
   const read = (functionName, args) => client.readContract({ address: curve, abi: ponsCurveAbi, functionName, args });
   const recipient = getAddress(from);

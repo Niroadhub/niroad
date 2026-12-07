@@ -9,3 +9,6 @@ dist/
 
 # Local Netlify folder
 .netlify
+
+# Local Claude Code skills and settings
+.claude/

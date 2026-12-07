@@ -10,12 +10,12 @@ const checkedAt = new Date(lastCheck.at);
 const when = checkedAt.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
 ---
-<Base title="Receipts" description="The contracts Cosign trusts, where each address came from, and the mainnet checks behind every swap and Pons buy it drafts.">
+<Base title="Receipts" description="The contracts Niroad trusts, where each address came from, and the mainnet checks behind every swap and Pons buy it drafts.">
   <section class="paper wrap grid" aria-labelledby="receipts-title">
     <div class="paper__intro">
       <h1 id="receipts-title" class="paper__title" data-split="lines" data-intro>Receipts.</h1>
       <p class="paper__lead">
-        The contracts behind every swap and Pons buy Cosign drafts, where each address came from, and what happened when we
+        The contracts behind every swap and Pons buy Niroad drafts, where each address came from, and what happened when we
         tried them on Robinhood Chain.
       </p>
       <p class="paper__foot">Check any of it yourself. Every address links to the explorer, and the check below runs from the repository.</p>
@@ -86,7 +86,7 @@ const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
               ))}
             </ul>
           : <p class="muted">
-              No real transaction has been signed through Cosign yet. The first small swap goes here, with its
+              No real transaction has been signed through Niroad yet. The first small swap goes here, with its
               hash, once it is on chain.
             </p>}
       </article>

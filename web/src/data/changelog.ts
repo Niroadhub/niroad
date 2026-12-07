@@ -5,9 +5,29 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Cosign is now Niroad',
+    items: [
+      'The site, the MCP server and the token take the name Niroad. The ticker is $NIROAD, and earlier entries on this page use the new name.',
+      'The tools are now niroad_draft_transfer, niroad_draft_swap, niroad_draft_pons_buy and so on, and the npm package is niroad-mcp.',
+      'Settings are now NIROAD_MAX_ETH, NIROAD_ALLOW_TO, NIROAD_NETWORK, NIROAD_RPC_URL and NIROAD_SIGN_URL. Limits set under the old COSIGN_ names still apply, and a NIROAD_ name wins when both are set.',
+      'Desk rules saved under the old name carry over the first time the desk opens.',
+      'The repository is now github.com/Niroadhub/niroad. The old address forwards to it.',
+    ],
+  },
+  {
+    commit: '19145f3',
+    date: '2026-12-07',
+    time: '20:47',
+    title: 'A new address',
+    items: ['The site moved to niroad.netlify.app. Draft links from the MCP server point there.'],
+  },
+  {
+    commit: '8dbdb8f',
+    date: '2026-12-07',
+    time: '20:20',
     title: 'The code is public',
     items: [
-      'Cosign now lives at github.com/Niroadhub/cosign. The footer links to it, and every commit code on this page opens its commit.',
+      'The code went public on GitHub. The footer links to it, and every commit code on this page opens its commit.',
     ],
   },
   {
@@ -16,7 +36,7 @@ export const changelog: Change[] = [
     time: '17:58',
     title: 'Buy Pons tokens after they graduate',
     items: [
-      'cosign_draft_pons_buy now follows a token past graduation: on the curve before, in its Uniswap v4 pool after, through the Universal Router.',
+      'niroad_draft_pons_buy now follows a token past graduation: on the curve before, in its Uniswap v4 pool after, through the Universal Router.',
       'A pool paid in a token rather than ETH comes with its Permit2 approvals, each for the exact amount and only until the draft expires.',
       'The sign page reads v4 buys and Permit2 approvals: it confirms the pool on the Pons factory, checks the Pons hook, and re-prices the buy with the v4 Quoter.',
       'The mainnet check now simulates a buy in a graduated pool, with the quote and the buy in one simulated block.',
@@ -27,7 +47,7 @@ export const changelog: Change[] = [
     date: '2026-12-07',
     time: '17:31',
     title: 'The private key line, voided',
-    items: ['The dark band on the home page now shows the agent setup form Cosign uses, with its Private key field struck through and stamped void.'],
+    items: ['The dark band on the home page now shows the agent setup form Niroad uses, with its Private key field struck through and stamped void.'],
   },
   {
     commit: '2d20e4d',
@@ -42,9 +62,9 @@ export const changelog: Change[] = [
     time: '16:58',
     title: 'Token, Changelog and Receipts pages',
     items: [
-      'A token page with the launch record, what holding $COSIGN does and does not do, and how a Pons v2 launch works.',
+      'A token page with the launch record, what holding $NIROAD does and does not do, and how a Pons v2 launch works.',
       'This changelog, written from the commit history.',
-      'A receipts page listing every contract Cosign trusts, where each address came from, and the mainnet checks.',
+      'A receipts page listing every contract Niroad trusts, where each address came from, and the mainnet checks.',
       'The menu is now Docs, Token, Desk and Sign a draft. Changelog and Receipts sit in the footer.',
     ],
   },
@@ -74,7 +94,7 @@ export const changelog: Change[] = [
     time: '16:18',
     title: 'Swaps, Pons curve buys and the desk',
     items: [
-      'Two new tools: cosign_draft_swap for Uniswap v3 and cosign_draft_pons_buy for launches still on their bonding curve.',
+      'Two new tools: niroad_draft_swap for Uniswap v3 and niroad_draft_pons_buy for launches still on their bonding curve.',
       'The sign page re-prices every swap and Pons buy before you sign, and warns when the minimum sits far below the quote.',
       'The desk: signing rules and an opt-in history, kept in your browser.',
     ],

@@ -4,12 +4,12 @@ import { site, token } from '../data/site';
 import '../styles/sheet.css';
 const prelaunch = !token.contract;
 ---
-<Base title="Your desk" description={`Set your own signing rules and keep a private history of what you signed with Cosign. For ${site.ticker} holders. Nothing leaves your browser.`}>
+<Base title="Your desk" description={`Set your own signing rules and keep a private history of what you signed with Niroad. For ${site.ticker} holders. Nothing leaves your browser.`}>
   <section class="desk wrap grid" aria-labelledby="desk-title" data-desk>
     <div class="desk__intro">
       <h1 id="desk-title" class="desk__title" data-split="lines" data-intro>Your desk.</h1>
       <p class="desk__lead">
-        Rules Cosign holds every draft to before you can sign it, and a history of what you signed. Both live in
+        Rules Niroad holds every draft to before you can sign it, and a history of what you signed. Both live in
         this browser and nowhere else.
       </p>
       <p class="desk__foot">
@@ -48,7 +48,7 @@ const prelaunch = !token.contract;
             <div class="rules__field">
               <label for="rule-block">Never send to</label>
               <textarea id="rule-block" name="blockTo" class="rules__input mono" rows="3" spellcheck="false" placeholder="0x…, one per line" aria-describedby="rule-block-hint"></textarea>
-              <p id="rule-block-hint" class="rules__hint">Recipients, spenders and contracts. Cosign refuses to let you sign a draft that names one.</p>
+              <p id="rule-block-hint" class="rules__hint">Recipients, spenders and contracts. Niroad refuses to let you sign a draft that names one.</p>
             </div>
             <div class="rules__field">
               <label for="rule-only">Only send to</label>

@@ -21,19 +21,21 @@ export const NETWORKS = {
 export const DEFAULT_SIGN_URL = 'https://niroad.netlify.app/sign';
 
 export function loadConfig(env = process.env) {
-  const key = (env.COSIGN_NETWORK || 'mainnet').toLowerCase();
+  // Configs written before the rename still say COSIGN_*; honour them so a spending limit is never dropped.
+  const get = (name) => env[`NIROAD_${name}`] ?? env[`COSIGN_${name}`];
+  const key = (get('NETWORK') || 'mainnet').toLowerCase();
   const base = NETWORKS[key];
-  if (!base) throw new Error(`COSIGN_NETWORK must be "mainnet" or "testnet", got "${env.COSIGN_NETWORK}"`);
-  const custom = env.COSIGN_RPC_URL;
+  if (!base) throw new Error(`NIROAD_NETWORK must be "mainnet" or "testnet", got "${get('NETWORK')}"`);
+  const custom = get('RPC_URL');
   const network = { ...base, key, rpc: custom || base.rpc, fallbackRpc: custom ? undefined : base.fallbackRpc };
-  const maxEth = env.COSIGN_MAX_ETH ? String(env.COSIGN_MAX_ETH).trim() : null;
-  const allowTo = (env.COSIGN_ALLOW_TO || '')
+  const maxEth = get('MAX_ETH') ? String(get('MAX_ETH')).trim() : null;
+  const allowTo = (get('ALLOW_TO') || '')
     .split(',')
     .map((a) => a.trim().toLowerCase())
     .filter(Boolean);
   return {
     network,
-    signUrl: (env.COSIGN_SIGN_URL || DEFAULT_SIGN_URL).replace(/#.*$/, ''),
+    signUrl: (get('SIGN_URL') || DEFAULT_SIGN_URL).replace(/#.*$/, ''),
     policy: { maxEth, allowTo },
   };
 }

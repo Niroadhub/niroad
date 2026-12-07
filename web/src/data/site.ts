@@ -5,14 +5,14 @@
 // - network RPC and explorer: taken from public docs; verify before launch.
 
 export const site = {
-  name: 'Cosign',
-  ticker: '$COSIGN',
+  name: 'Niroad',
+  ticker: '$NIROAD',
   url: 'https://niroad.netlify.app',
   description:
-    'Cosign lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
-  github: 'https://github.com/Niroadhub/cosign',
+    'Niroad lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
+  github: 'https://github.com/Niroadhub/niroad',
   x: '',
-  npmPackage: 'cosign-mcp',
+  npmPackage: 'niroad-mcp',
   // Flip to true after `npm publish`; the install blocks switch to npx.
   npmPublished: false,
 };
@@ -42,7 +42,7 @@ export const token = {
   ponsUrl: null as string | null,
   // Creator fee as set in the Pons form, e.g. '1%'. Shown only when filled in.
   creatorFee: null as string | null,
-  // Least $COSIGN a wallet holds to use the desk, as a decimal string, e.g. '100000'. While null, or
+  // Least $NIROAD a wallet holds to use the desk, as a decimal string, e.g. '100000'. While null, or
   // before the contract is set, the desk is open to everyone.
   holderMin: null as string | null,
   // Launch settings from the Pons form. Each stays blank on the site until it is filled in here.
@@ -56,37 +56,37 @@ export const token = {
 
 export const tools = [
   {
-    name: 'cosign_draft_transfer',
+    name: 'niroad_draft_transfer',
     does: 'Sends ETH, USDG or any ERC-20 token, stock tokens included.',
     yousee: 'The amount, the token symbol read from the chain, and who receives it.',
   },
   {
-    name: 'cosign_draft_call',
+    name: 'niroad_draft_call',
     does: 'Calls any contract from a function signature, such as an approval.',
     yousee: 'The decoded function and its arguments. Unlimited approvals are flagged in red.',
   },
   {
-    name: 'cosign_draft_swap',
+    name: 'niroad_draft_swap',
     does: 'Swaps ETH, USDG or a stock token on Uniswap v3. Quotes every pool and sets a minimum output.',
     yousee: 'What you pay, the least you get back, and the live Uniswap quote next to it.',
   },
   {
-    name: 'cosign_draft_pons_buy',
+    name: 'niroad_draft_pons_buy',
     does: 'Buys a Pons launch, on its bonding curve or, once graduated, in its Uniswap v4 pool. Paid in ETH or its stock-token pair.',
     yousee: 'The curve or pool, confirmed on the Pons factory, the price after fees, and who receives the tokens.',
   },
   {
-    name: 'cosign_balance',
+    name: 'niroad_balance',
     does: 'Reads the ETH or token balance of a wallet.',
     yousee: 'Nothing. It only reads.',
   },
   {
-    name: 'cosign_read_draft',
+    name: 'niroad_read_draft',
     does: 'Decodes a draft link so the agent can check its own work.',
     yousee: 'Nothing. It only reads.',
   },
   {
-    name: 'cosign_network',
+    name: 'niroad_network',
     does: 'Reports the network and the spending limits you set.',
     yousee: 'Nothing. It only reads.',
   },
@@ -107,17 +107,17 @@ export const clauses = [
   },
   {
     title: 'Draft past the limits you set.',
-    text: 'With COSIGN_MAX_ETH and COSIGN_ALLOW_TO in your config, the server refuses any draft outside them.',
+    text: 'With NIROAD_MAX_ETH and NIROAD_ALLOW_TO in your config, the server refuses any draft outside them.',
   },
 ];
 
 export const mcpConfig = `{
   "mcpServers": {
-    "cosign": {
+    "niroad": {
       "command": "npx",
-      "args": ["-y", "cosign-mcp"],
+      "args": ["-y", "niroad-mcp"],
       "env": {
-        "COSIGN_MAX_ETH": "0.1"
+        "NIROAD_MAX_ETH": "0.1"
       }
     }
   }
@@ -125,10 +125,10 @@ export const mcpConfig = `{
 
 export const sourceConfig = `{
   "mcpServers": {
-    "cosign": {
+    "niroad": {
       "command": "node",
-      "args": ["/absolute/path/to/cosign/mcp/src/index.js"],
-      "env": { "COSIGN_MAX_ETH": "0.1" }
+      "args": ["/absolute/path/to/niroad/mcp/src/index.js"],
+      "env": { "NIROAD_MAX_ETH": "0.1" }
     }
   }
 }`;

@@ -76,7 +76,7 @@ const currencyAmount = [{ type: 'address' }, { type: 'uint256' }] as const;
 export type PoolKey = { currency0: `0x${string}`; currency1: `0x${string}`; fee: number; tickSpacing: number; hooks: `0x${string}` };
 export type V4Buy = { poolKey: PoolKey; zeroForOne: boolean; amountIn: bigint; amountOutMinimum: bigint; settleCurrency: `0x${string}`; settleAmount: bigint; takeCurrency: `0x${string}`; takeMin: bigint; deadline: bigint };
 
-/** One V4_SWAP command with SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL: the only router call Cosign drafts. */
+/** One V4_SWAP command with SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL: the only router call Niroad drafts. */
 export function decodeV4Buy(data: `0x${string}`): V4Buy | null {
   try {
     const { args } = decodeFunctionData({ abi: universalRouterAbi, data });

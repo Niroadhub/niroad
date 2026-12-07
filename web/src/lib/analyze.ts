@@ -223,7 +223,7 @@ async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
     : null;
   if (!launch || !launch.exists || !same(launch.curve, d.to)) {
     reading.action = 'Call buy on an unrecognised contract';
-    checks.push({ state: 'warn', text: 'Cosign could not confirm on the Pons factory that this contract is the bonding curve of a Pons launch. Do not sign unless you know it.' });
+    checks.push({ state: 'warn', text: 'Niroad could not confirm on the Pons factory that this contract is the bonding curve of a Pons launch. Do not sign unless you know it.' });
     return;
   }
   const ethPair = launch.pairToken === zeroAddress;
@@ -253,7 +253,7 @@ async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
       : { state: 'ok', text: `The curve gives ${units(quote, tokenMetaRead)} right now, after ${tax}% in fees and creator tax. The draft accepts at most ${Math.max(gap, 0).toFixed(1)}% less.` });
     if (snipeBps > 0n) checks.push({ state: 'warn', text: `A launch snipe tax of ${Number(snipeBps) / 100}% applies right now. It ends a few seconds after launch.` });
   } catch {
-    checks.push({ state: 'warn', text: 'Cosign could not read the curve reserves to check the price.' });
+    checks.push({ state: 'warn', text: 'Niroad could not read the curve reserves to check the price.' });
   }
 }
 
@@ -275,7 +275,7 @@ async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
   const isPons = !!launch && launch.exists && same(b.poolKey.hooks, PONS_HOOK) && same(launch.pairToken, pay)
     && Number(launch.poolFee) === b.poolKey.fee && Number(launch.tickSpacing) === b.poolKey.tickSpacing;
   if (!isPons) {
-    checks.push({ state: 'warn', text: `Cosign could not confirm on the Pons factory that this is the graduated pool of ${getMeta.symbol}. Do not sign unless you know this pool.` });
+    checks.push({ state: 'warn', text: `Niroad could not confirm on the Pons factory that this is the graduated pool of ${getMeta.symbol}. Do not sign unless you know this pool.` });
   } else {
     checks.push({ state: 'ok', text: `This is the Uniswap v4 pool of ${getMeta.symbol} (${get}), with the Pons hook, confirmed on the Pons factory.` });
     if (launch.phase !== 2) checks.push({ state: 'warn', text: `${getMeta.symbol} has no open pool yet. The buy would fail.` });
@@ -335,7 +335,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
 
   const client = clientFor(d.chainId);
   if (!client) {
-    return { ...reading, checks: [{ state: 'warn', text: `Cosign does not support chain ${d.chainId}. Do not sign this.` }], canSign: false };
+    return { ...reading, checks: [{ state: 'warn', text: `Niroad does not support chain ${d.chainId}. Do not sign this.` }], canSign: false };
   }
 
   try {
@@ -354,7 +354,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
     } else if (call.kind === 'permit2Approve') {
       await readPermit2Approve(client, call, reading, checks);
     } else if (call.kind === 'unknown') {
-      checks.push({ state: 'warn', text: `Cosign cannot read this call (function ${call.selector}). Sign only if you trust this contract and asked for this action.` });
+      checks.push({ state: 'warn', text: `Niroad cannot read this call (function ${call.selector}). Sign only if you trust this contract and asked for this action.` });
       if (BigInt(d.value) > 0n) checks.push({ state: 'info', text: `It also attaches ${formatEther(BigInt(d.value))} ETH.` });
     } else {
       const meta = await tokenMeta(client, d.to);
@@ -396,7 +396,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
       checks.push({ state: 'pending', text: 'Connect your wallet to simulate it from your address.' });
     }
   } catch {
-    checks.push({ state: 'warn', text: 'Cosign could not reach Robinhood Chain to check this draft. Read the raw details below before you sign.' });
+    checks.push({ state: 'warn', text: 'Niroad could not reach Robinhood Chain to check this draft. Read the raw details below before you sign.' });
   }
 
   return { ...reading, checks };

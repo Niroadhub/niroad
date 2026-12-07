@@ -21,7 +21,7 @@ const config = loadConfig();
 const client = makeClient(config.network);
 const DEFAULT_EXPIRY_MIN = 30;
 
-const server = new McpServer({ name: 'cosign', version: '0.1.0' });
+const server = new McpServer({ name: 'niroad', version: '0.1.0' });
 
 const address = z.string().refine(isAddress, 'Must be a 0x address');
 const decimal = z.string().regex(/^\d+(\.\d+)?$/, 'Must be a decimal number written as a string, like "0.05"');
@@ -52,7 +52,7 @@ function buildDraft({ to, valueWei, data, from, subject, note, expiresInMinutes 
     ...(from ? { from: getAddress(from) } : {}),
     ...(subject ? { subject: getAddress(subject) } : {}),
     ...(note ? { note } : {}),
-    agent: 'Cosign MCP',
+    agent: 'Niroad MCP',
     createdAt: now,
     expiresAt: now + Math.round((expiresInMinutes ?? DEFAULT_EXPIRY_MIN) * 60),
   };
@@ -93,10 +93,10 @@ function coerce(param, value) {
 }
 
 server.registerTool(
-  'cosign_network',
+  'niroad_network',
   {
     title: 'Network and policy',
-    description: 'Shows which Robinhood Chain network Cosign drafts for, where drafts are signed, and the spending policy the user set.',
+    description: 'Shows which Robinhood Chain network Niroad drafts for, where drafts are signed, and the spending policy the user set.',
     inputSchema: {},
   },
   async () => {
@@ -109,14 +109,14 @@ server.registerTool(
         `Sign page: ${signUrl}`,
         `Max ETH per draft: ${policy.maxEth ?? 'no limit set'}`,
         `Allowed recipients and contracts: ${policy.allowTo.length ? policy.allowTo.join(', ') : 'any'}`,
-        'Cosign cannot sign or send. Every draft is signed by the user in their own wallet.',
+        'Niroad cannot sign or send. Every draft is signed by the user in their own wallet.',
       ].join('\n'),
     );
   },
 );
 
 server.registerTool(
-  'cosign_balance',
+  'niroad_balance',
   {
     title: 'Read a balance',
     description: 'Reads the ETH balance of an address, or its balance of an ERC-20 token (including stock tokens and USDG) when a token contract is given. Read-only.',
@@ -143,7 +143,7 @@ server.registerTool(
 );
 
 server.registerTool(
-  'cosign_draft_transfer',
+  'niroad_draft_transfer',
   {
     title: 'Draft a transfer',
     description:
@@ -179,11 +179,11 @@ server.registerTool(
 );
 
 server.registerTool(
-  'cosign_draft_call',
+  'niroad_draft_call',
   {
     title: 'Draft a contract call',
     description:
-      'Drafts any contract call from a human-readable function signature. Use it for approvals and for protocols Cosign has no dedicated tool for. Returns a link the user opens to review and sign. Nothing is sent by this tool.',
+      'Drafts any contract call from a human-readable function signature. Use it for approvals and for protocols Niroad has no dedicated tool for. Returns a link the user opens to review and sign. Nothing is sent by this tool.',
     inputSchema: {
       contract: address.describe('Contract to call'),
       signature: z
@@ -229,7 +229,7 @@ function tradeHandoff(plan, draft, { from, expiresInMinutes }, extra) {
     lines.push(
       plan.approveKnown
         ? `The wallet has not approved this amount yet, so there are ${count}. The user signs them in order, the trade last:`
-        : 'No signer address was given, so Cosign cannot see the current approval. If the trade link fails in simulation, sign this approval first:',
+        : 'No signer address was given, so Niroad cannot see the current approval. If the trade link fails in simulation, sign this approval first:',
       ...approvals.map((a, i) => {
         const d = buildDraft({ ...a, from, note: a.note ?? 'Approval for the trade in the last link. It covers this amount only.', expiresInMinutes });
         return `${i + 1}. Approve: ${draftLink(config.signUrl, d)}`;
@@ -243,7 +243,7 @@ function tradeHandoff(plan, draft, { from, expiresInMinutes }, extra) {
 }
 
 server.registerTool(
-  'cosign_draft_swap',
+  'niroad_draft_swap',
   {
     title: 'Draft a swap',
     description:
@@ -253,7 +253,7 @@ server.registerTool(
       tokenOut: asset.describe('"ETH" or the token contract you receive'),
       amount: decimal.describe('Amount of tokenIn in whole units, e.g. "0.05"'),
       slippagePercent: z.number().min(0.01).max(5).optional().describe('Most the price may move against the user before the swap reverts. Default 1'),
-      from: address.optional().describe('The wallet that will sign. Lets Cosign check the current approval.'),
+      from: address.optional().describe('The wallet that will sign. Lets Niroad check the current approval.'),
       note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
       expiresInMinutes: z.number().min(1).max(60).optional().describe('Default 30. The swap itself also expires at this time.'),
     },
@@ -276,7 +276,7 @@ server.registerTool(
 );
 
 server.registerTool(
-  'cosign_draft_pons_buy',
+  'niroad_draft_pons_buy',
   {
     title: 'Draft a Pons buy',
     description:
@@ -284,7 +284,7 @@ server.registerTool(
     inputSchema: {
       token: address.describe('The Pons launch token to buy'),
       amount: decimal.describe('How much of the pair asset to spend, in whole units, e.g. "0.02"'),
-      from: address.describe('The wallet that will sign. The tokens go here, and Cosign checks its approvals, so it is required.'),
+      from: address.describe('The wallet that will sign. The tokens go here, and Niroad checks its approvals, so it is required.'),
       slippagePercent: z.number().min(0.01).max(5).optional().describe('Default 1'),
       note: z.string().max(280).optional().describe('One sentence for the user saying why you drafted this'),
       expiresInMinutes: z.number().min(1).max(60).optional().describe('Default 30. A pool buy also expires at this time.'),
@@ -312,11 +312,11 @@ server.registerTool(
 );
 
 server.registerTool(
-  'cosign_read_draft',
+  'niroad_read_draft',
   {
     title: 'Read a draft link',
-    description: 'Decodes a Cosign link back into its fields, so you can check a draft before handing it to the user.',
-    inputSchema: { link: z.string().describe('A Cosign link ending in #d=...') },
+    description: 'Decodes a Niroad link back into its fields, so you can check a draft before handing it to the user.',
+    inputSchema: { link: z.string().describe('A Niroad link ending in #d=...') },
   },
   async ({ link }) => {
     try {

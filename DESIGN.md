@@ -1,4 +1,4 @@
-# Cosign: design direction
+# Niroad: design direction
 
 Reading this as: a developer-tool product site plus a transaction-signing app, for people who run AI agents and trade on Robinhood Chain, in a countersignature-form language, dial ENERGY 3 / RHYTHM 3 / MOTION 3.
 
@@ -6,10 +6,10 @@ Revision, 2026-12-07: the owner found the first build too quiet for the Robinhoo
 
 ## Brief
 
-- Subject: Cosign, an open-source MCP server that lets an AI agent draft Robinhood Chain transactions, and a web page where a person reads the draft in plain words and signs it in their own wallet.
+- Subject: Niroad, an open-source MCP server that lets an AI agent draft Robinhood Chain transactions, and a web page where a person reads the draft in plain words and signs it in their own wallet.
 - Audience: builders who use Claude, Cursor or other MCP clients, and Robinhood Chain traders who are curious about agentic trading.
 - Job: get people to install the MCP server, and make the signing page trustworthy enough to sign on.
-- Token: $COSIGN, launching on Pons. Contract address is unknown until launch.
+- Token: $NIROAD, launching on Pons. Contract address is unknown until launch.
 - Assumptions (owner must confirm or replace): domain `niroad.netlify.app`, GitHub and X handles empty until created, no logo yet (wordmark set in type).
 
 ## Concepts considered
@@ -20,7 +20,7 @@ Revision, 2026-12-07: the owner found the first build too quiet for the Robinhoo
 | B. Formal | Two-ply carbon form: what the agent types on the top copy shows through as an impression on your copy | drafts and signed copies are different documents | typed values bleed through to a carbon copy below | 4 / 4 / 3 / 2 |
 | C. Process | Dual control, like a vault that needs two keys turned at once | banks never let one person move money alone | two keys turn together | 3 / 4 / 3 / 3 |
 
-Picked A: it fits the name (cosign = countersign) and the product's real mechanism, and it carries through to the sign page, docs and 404. Stolen from B: the carbon-copy palette (blue-black type, ballpoint blue signature) and the 404 as a voided form.
+Picked A: it fits the product's real mechanism (the agent drafts, the person countersigns), and it carries through to the sign page, docs and 404. Stolen from B: the carbon-copy palette (blue-black type, ballpoint blue signature) and the 404 as a voided form.
 
 ## Concept card
 
@@ -70,8 +70,8 @@ Hero (split frame)        | H1 + paragraph + two actions | example draft sheet (
 Statement                 |   large serif paragraph across cols 2 to 10                    |
 Index list (tools)        | tool name (mono) | what it drafts | what you see before signing |
 Install (asymmetric pair) | 3 real steps (cols 1 to 5)   | config code block + copy (6 to 12)|
-Clauses (terms)           | §1 to §4: what Cosign will never do, set like contract clauses |
-Token (data/facts)        | $COSIGN: launch status, contract placeholder, planned perks      |
+Clauses (terms)           | §1 to §4: what Niroad will never do, set like contract clauses |
+Token (data/facts)        | $NIROAD: launch status, contract placeholder, planned perks      |
 Footer (finale)           | "Sign here." at display size over a long rule, real links        |
 ```
 

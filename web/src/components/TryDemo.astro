@@ -13,7 +13,7 @@ const examples = [
       <p class="demo__eyebrow mono">Demo. Runs in this tab. No wallet, nothing sent.</p>
       <h2 id="demo-title" class="demo__title" data-split="lines">Ask. Read. Sign.</h2>
       <p class="demo__intro">
-        Ask the demo agent for a transaction. It drafts, Cosign checks the draft, and you sign it with your
+        Ask the demo agent for a transaction. It drafts, Niroad checks the draft, and you sign it with your
         mouse or finger. Try the 2 ETH request to see a limit refuse it.
       </p>
     </header>
@@ -31,7 +31,7 @@ const examples = [
           {examples.map((e) => <button type="button" class="chip" data-ask={e.ask}>{e.label}{e.addr && <> <span class="mono">{e.addr}</span></>}</button>)}
         </div>
         <ol class="demo__log" data-demo-log aria-live="polite" aria-label="Conversation with the demo agent"></ol>
-        <p class="label demo__limit">Demo limit: <code>COSIGN_MAX_ETH = 0.1</code></p>
+        <p class="label demo__limit">Demo limit: <code>NIROAD_MAX_ETH = 0.1</code></p>
       </div>
 
       <article class="sheet demo__sheet" data-demo-sheet data-state="empty" aria-labelledby="demo-sheet-title">
@@ -48,8 +48,8 @@ const examples = [
             <div class="field field--wide"><dt>Note from the agent</dt><dd data-d="note"></dd></div>
           </dl>
         </section>
-        <section class="sheet__part" aria-label="Checked by Cosign">
-          <h4 class="sheet__part-title">Checked by Cosign</h4>
+        <section class="sheet__part" aria-label="Checked by Niroad">
+          <h4 class="sheet__part-title">Checked by Niroad</h4>
           <ul class="checks" data-demo-checks></ul>
         </section>
         <section class="sheet__sign" aria-label="Countersignature">

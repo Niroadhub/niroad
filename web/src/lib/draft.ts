@@ -39,7 +39,7 @@ export function decodeDraft(payload: string): Draft {
   } catch {
     throw new Error('The link is damaged or incomplete. Copy the whole link from your agent again.');
   }
-  if (!d || d.v !== 1) throw new Error('This link was made by a newer or unknown version of Cosign.');
+  if (!d || d.v !== 1) throw new Error('This link was made by a newer or unknown version of Niroad.');
   if (!Number.isInteger(d.chainId)) throw new Error('The draft does not say which network it is for.');
   if (!isAddress(d.to)) throw new Error('The draft has no valid destination address.');
   if (!/^\d+$/.test(String(d.value))) throw new Error('The draft has an invalid amount.');
@@ -61,7 +61,7 @@ export function decodeDraft(payload: string): Draft {
   };
 }
 
-/** Accepts a full Cosign link, a "#d=..." fragment, or the bare payload. */
+/** Accepts a full Niroad link, a "#d=..." fragment, or the bare payload. */
 export function payloadFrom(input: string): string | null {
   const s = input.trim();
   if (!s) return null;

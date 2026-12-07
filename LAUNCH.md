@@ -1,10 +1,10 @@
-# Launch kit $COSIGN
+# Launch kit $NIROAD
 
 Urutan kerja: GitHub, Netlify, X, lalu Pons. Token diluncurkan paling akhir, setelah produknya bisa dicoba orang.
 
 ## 1. GitHub
 
-1. Buat repo publik, misalnya `cosign`.
+1. Buat repo publik, misalnya `niroad`.
 2. Push seluruh folder ini (root berisi `mcp/`, `web/`, `netlify.toml`).
 3. Deskripsi repo: `MCP server for Robinhood Chain. Your agent drafts the transaction, you sign it in your own wallet.`
 4. Topics: `mcp`, `robinhood-chain`, `ai-agents`, `wallet`, `arbitrum-orbit`.
@@ -19,9 +19,9 @@ Urutan kerja: GitHub, Netlify, X, lalu Pons. Token diluncurkan paling akhir, set
 
 ## 3. X
 
-**Nama:** Cosign
-**Handle:** pilih yang tersedia, misalnya `@cosign_rh`
-**Bio:** `Your agent drafts. You sign. MCP server for Robinhood Chain. No keys held. $COSIGN`
+**Nama:** Niroad
+**Handle:** pilih yang tersedia, misalnya `@niroad_rh`
+**Bio:** `Your agent drafts. You sign. MCP server for Robinhood Chain. No keys held. $NIROAD`
 **Link:** `https://niroad.netlify.app`
 **Avatar:** tanda tangan biru di atas garis (dari `web/public/favicon.svg`, render ke 400×400).
 **Header:** `web/public/og.png` bisa dipakai sementara.
@@ -33,7 +33,7 @@ Setelah handle jadi, isi `site.x` di `web/src/data/site.ts`.
 1.
 > AI agents can already move money. The question is who holds the pen.
 >
-> Cosign is an MCP server for Robinhood Chain. Your agent drafts the transaction. You read it in plain words and sign it in your own wallet.
+> Niroad is an MCP server for Robinhood Chain. Your agent drafts the transaction. You read it in plain words and sign it in your own wallet.
 
 2.
 > The agent never sees a private key. There is no field for one.
@@ -51,11 +51,11 @@ Setelah handle jadi, isi `site.x` di `web/src/data/site.ts`.
 
 ### Tweet peluncuran token
 
-> $COSIGN is live on Pons.
+> $NIROAD is live on Pons.
 >
 > Contract: [address]
 >
-> The tool stays free. You don't need the token to use Cosign. The token is for the people who think agents should draft and humans should sign.
+> The tool stays free. You don't need the token to use Niroad. The token is for the people who think agents should draft and humans should sign.
 
 ### Bahan konten berikutnya
 
@@ -68,7 +68,7 @@ Setelah handle jadi, isi `site.x` di `web/src/data/site.ts`.
 
 Cek ulang setiap opsi di form Pons saat itu, karena tampilan dan angkanya bisa berubah.
 
-- **Nama / ticker:** Cosign / COSIGN
+- **Nama / ticker:** Niroad / NIROAD
 - **Gambar:** sama dengan avatar X.
 - **Website:** `https://niroad.netlify.app`
 - **X dan GitHub:** isi keduanya. Repo yang bisa dicek adalah bukti terkuat proyek ini.
@@ -79,7 +79,7 @@ Cek ulang setiap opsi di form Pons saat itu, karena tampilan dan angkanya bisa b
 
 Setelah token live:
 
-1. Isi `token.contract` di `web/src/data/site.ts`. Tentukan juga `token.holderMin`, yaitu jumlah $COSIGN minimum untuk membuka Desk. Kalau dibiarkan `null`, Desk tetap terbuka untuk semua orang. Lalu build dan deploy.
+1. Isi `token.contract` di `web/src/data/site.ts`. Tentukan juga `token.holderMin`, yaitu jumlah $NIROAD minimum untuk membuka Desk. Kalau dibiarkan `null`, Desk tetap terbuka untuk semua orang. Lalu build dan deploy.
    Isi juga `token.ponsUrl`, `token.creatorFee`, `token.pair`, `token.creatorBuy` dan `token.buyback` sesuai form Pons. Yang masih `null` tampil sebagai garis kosong di halaman /token.
    Setelah swap kecil pertama yang kamu tanda tangani sendiri, tambahkan hash-nya ke `transactions` di `web/src/data/receipts.ts` supaya muncul di halaman /receipts.
 2. Pasang tweet peluncuran dan pin.
@@ -87,7 +87,6 @@ Setelah token live:
 ## Yang harus dicek sebelum mulai
 
 - RPC dan explorer di `mcp/src/network.js` dan `web/src/data/site.ts` sudah sesuai docs resmi Robinhood Chain.
-- **RPC resmi diblokir di Indonesia.** DNS ISP mengarahkan `rpc.mainnet.chain.robinhood.com` ke halaman blokir (`aduankonten.id`). Website dan MCP sekarang otomatis pindah ke RPC publik dRPC (`robinhood.drpc.org`) kalau RPC resmi tidak menjawab. dRPC versi gratis membatasi jumlah request. Kalau pengguna ramai, pakai RPC berbayar lewat `COSIGN_RPC_URL`. Wallet pengguna yang memakai RPC resmi tetap bisa gagal di Indonesia. Itu urusan pengaturan wallet masing-masing.
-- **Swap dan Pons buy sudah diuji ke chain sungguhan lewat simulasi** (`npm run check:chain` di folder `mcp`), tanpa mengirim apa pun. Swap 0,001 ETH ke PONS lewat router Uniswap hasilnya sama persis dengan quote. Buy 0,0005 ETH di curve Pons juga sama persis dengan hitungan Cosign. Yang belum pernah terjadi adalah transaksi sungguhan yang ditandatangani wallet. Lakukan satu swap kecil dan satu Pons buy kecil sendiri sebelum mengumumkannya.
-- Nama "cosign" juga dipakai Sigstore (tool tanda tangan container). Ini tidak melanggar apa pun untuk memecoin, tapi pencarian "cosign" di Google dan GitHub akan banyak menampilkan Sigstore. Pakai "Cosign for Robinhood Chain" atau `$COSIGN` saat menyebut proyek ini.
-- Paket npm `cosign-mcp` belum dipublikasikan. Selama belum, halaman install menyuruh orang menjalankan dari repo.
+- **RPC resmi diblokir di Indonesia.** DNS ISP mengarahkan `rpc.mainnet.chain.robinhood.com` ke halaman blokir (`aduankonten.id`). Website dan MCP sekarang otomatis pindah ke RPC publik dRPC (`robinhood.drpc.org`) kalau RPC resmi tidak menjawab. dRPC versi gratis membatasi jumlah request. Kalau pengguna ramai, pakai RPC berbayar lewat `NIROAD_RPC_URL`. Wallet pengguna yang memakai RPC resmi tetap bisa gagal di Indonesia. Itu urusan pengaturan wallet masing-masing.
+- **Swap dan Pons buy sudah diuji ke chain sungguhan lewat simulasi** (`npm run check:chain` di folder `mcp`), tanpa mengirim apa pun. Swap 0,001 ETH ke PONS lewat router Uniswap hasilnya sama persis dengan quote. Buy 0,0005 ETH di curve Pons juga sama persis dengan hitungan Niroad. Yang belum pernah terjadi adalah transaksi sungguhan yang ditandatangani wallet. Lakukan satu swap kecil dan satu Pons buy kecil sendiri sebelum mengumumkannya.
+- Paket npm `niroad-mcp` belum dipublikasikan. Selama belum, halaman install menyuruh orang menjalankan dari repo.

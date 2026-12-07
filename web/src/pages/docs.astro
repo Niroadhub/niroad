@@ -18,10 +18,10 @@ const toc = [
   { id: 'not-built', label: 'Not built yet' },
 ];
 
-const claudeCode = `claude mcp add cosign -e COSIGN_MAX_ETH=0.1 -- npx -y ${site.npmPackage}`;
-const claudeCodeSource = `claude mcp add cosign -e COSIGN_MAX_ETH=0.1 -- node /absolute/path/to/cosign/mcp/src/index.js`;
-const fromSource = `git clone ${site.github || '<your-repo-url>'} cosign
-cd cosign/mcp
+const claudeCode = `claude mcp add niroad -e NIROAD_MAX_ETH=0.1 -- npx -y ${site.npmPackage}`;
+const claudeCodeSource = `claude mcp add niroad -e NIROAD_MAX_ETH=0.1 -- node /absolute/path/to/niroad/mcp/src/index.js`;
+const fromSource = `git clone ${site.github || '<your-repo-url>'} niroad
+cd niroad/mcp
 npm install`;
 const fromSourceConfig = sourceConfig;
 const linkShape = `{
@@ -35,7 +35,7 @@ const linkShape = `{
   "expiresAt": 1765101800
 }`;
 ---
-<Base title="Docs" description="Install the Cosign MCP server, set spending limits, and see exactly what an agent can draft and what the sign page checks before you sign on Robinhood Chain.">
+<Base title="Docs" description="Install the Niroad MCP server, set spending limits, and see exactly what an agent can draft and what the sign page checks before you sign on Robinhood Chain.">
   <div class="docs wrap grid">
     <nav class="docs__toc" aria-label="On this page">
       <details open class="toc">
@@ -52,7 +52,7 @@ const linkShape = `{
     <article class="docs__body prose">
       <h1 class="docs__title" data-split="lines" data-intro>Docs</h1>
       <p class="docs__lead">
-        Cosign has two parts: an MCP server your agent calls to write drafts, and the sign page where you read
+        Niroad has two parts: an MCP server your agent calls to write drafts, and the sign page where you read
         and sign them. The server never sees a key. The sign page never sends anything without your wallet.
       </p>
 
@@ -60,7 +60,7 @@ const linkShape = `{
         <>
           <section id="install">
             <h2>Install</h2>
-            <p>Add Cosign to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Node 20 or newer is required.</p>
+            <p>Add Niroad to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Node 20 or newer is required.</p>
             <CopyBlock code={mcpConfig} label="MCP config" />
             <p>With Claude Code, one command does the same:</p>
             <CopyBlock code={claudeCode} label="Claude Code" />
@@ -76,7 +76,7 @@ const linkShape = `{
         <>
           <section id="install">
             <h2>Install</h2>
-            <p>Node 20 or newer is required. Until {site.npmPackage} is on npm, Cosign runs from a copy of the repository.</p>
+            <p>Node 20 or newer is required. Until {site.npmPackage} is on npm, Niroad runs from a copy of the repository.</p>
             <CopyBlock code={fromSource} label="Terminal" />
             <p>Then add it to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Use the full path to the file; <code>~</code> is not expanded.</p>
             <CopyBlock code={fromSourceConfig} label="MCP config" />
@@ -97,11 +97,11 @@ const linkShape = `{
         <table class="stack stack--config">
           <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
           <tbody>
-            <tr><th scope="row" data-label="Variable"><code>COSIGN_NETWORK</code></th><td data-label="Default"><code>mainnet</code></td><td data-label="What it does"><code>mainnet</code> or <code>testnet</code>. Start on testnet.</td></tr>
-            <tr><th scope="row" data-label="Variable"><code>COSIGN_MAX_ETH</code></th><td data-label="Default">no limit</td><td data-label="What it does">Refuses any draft that attaches more ETH than this. It does not limit token amounts.</td></tr>
-            <tr><th scope="row" data-label="Variable"><code>COSIGN_ALLOW_TO</code></th><td data-label="Default">anyone</td><td data-label="What it does">Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts.</td></tr>
-            <tr><th scope="row" data-label="Variable"><code>COSIGN_RPC_URL</code></th><td data-label="Default">public RPC</td><td data-label="What it does">Your own Robinhood Chain RPC, if you have one.</td></tr>
-            <tr><th scope="row" data-label="Variable"><code>COSIGN_SIGN_URL</code></th><td data-label="Default"><code>{site.url}/sign</code></td><td data-label="What it does">Where draft links point. Change it if you host the sign page yourself.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>NIROAD_NETWORK</code></th><td data-label="Default"><code>mainnet</code></td><td data-label="What it does"><code>mainnet</code> or <code>testnet</code>. Start on testnet.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>NIROAD_MAX_ETH</code></th><td data-label="Default">no limit</td><td data-label="What it does">Refuses any draft that attaches more ETH than this. It does not limit token amounts.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>NIROAD_ALLOW_TO</code></th><td data-label="Default">anyone</td><td data-label="What it does">Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>NIROAD_RPC_URL</code></th><td data-label="Default">public RPC</td><td data-label="What it does">Your own Robinhood Chain RPC, if you have one.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>NIROAD_SIGN_URL</code></th><td data-label="Default"><code>{site.url}/sign</code></td><td data-label="What it does">Where draft links point. Change it if you host the sign page yourself.</td></tr>
           </tbody>
         </table>
       </section>
@@ -109,13 +109,13 @@ const linkShape = `{
       <section id="tools">
         <h2>Tools</h2>
         <dl class="tooldefs">
-          <div><dt><code>cosign_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
-          <div><dt><code>cosign_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.<span class="tooldefs__ask">Ask: “Approve the Uniswap router to spend 100 USDG.”</span></dd></div>
-          <div><dt><code>cosign_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
-          <div><dt><code>cosign_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Picks the curve or, after graduation, the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
-          <div><dt><code>cosign_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.<span class="tooldefs__ask">Ask: “How much USDG is in my wallet?”</span></dd></div>
-          <div><dt><code>cosign_read_draft</code></dt><dd>Decodes a Cosign link back into its fields.<span class="tooldefs__ask">Ask: “Check the draft you just made before I open it.”</span></dd></div>
-          <div><dt><code>cosign_network</code></dt><dd>Reports the network, RPC, sign page and your limits.<span class="tooldefs__ask">Ask: “Which network are you on, and what are my limits?”</span></dd></div>
+          <div><dt><code>niroad_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
+          <div><dt><code>niroad_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.<span class="tooldefs__ask">Ask: “Approve the Uniswap router to spend 100 USDG.”</span></dd></div>
+          <div><dt><code>niroad_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
+          <div><dt><code>niroad_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Picks the curve or, after graduation, the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
+          <div><dt><code>niroad_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.<span class="tooldefs__ask">Ask: “How much USDG is in my wallet?”</span></dd></div>
+          <div><dt><code>niroad_read_draft</code></dt><dd>Decodes a Niroad link back into its fields.<span class="tooldefs__ask">Ask: “Check the draft you just made before I open it.”</span></dd></div>
+          <div><dt><code>niroad_network</code></dt><dd>Reports the network, RPC, sign page and your limits.<span class="tooldefs__ask">Ask: “Which network are you on, and what are my limits?”</span></dd></div>
         </dl>
       </section>
 
@@ -139,7 +139,7 @@ const linkShape = `{
         <h2>Swaps and Pons buys</h2>
         <p>
           Swaps go through the Uniswap v3 SwapRouter02 at <code>0xCaf681a66D020601342297493863E78C959E5cb2</code>, the address in
-          Uniswap's deployment list for Robinhood Chain. Cosign asks the QuoterV2 for every fee tier, keeps the best, and sets the
+          Uniswap's deployment list for Robinhood Chain. Niroad asks the QuoterV2 for every fee tier, keeps the best, and sets the
           least you accept from your slippage. The swap goes to whoever signs, and it reverts by itself when the draft expires.
         </p>
         <p>
@@ -149,12 +149,12 @@ const linkShape = `{
         </p>
         <p>
           Once a token graduates, the same tool buys it in its Uniswap v4 pool instead, through the Universal Router at
-          <code>0x8876789976dEcBfCbBbe364623C63652db8C0904</code>. Cosign builds the pool key from the launch record, checks it carries
+          <code>0x8876789976dEcBfCbBbe364623C63652db8C0904</code>. Niroad builds the pool key from the launch record, checks it carries
           the Pons hook, and prices the buy with the v4 Quoter, which includes the 1% Pons fee and any creator tax. The tokens go to
-          whoever signs. While a sold-out curve waits for its pool, Cosign refuses and says to try again in a minute.
+          whoever signs. While a sold-out curve waits for its pool, Niroad refuses and says to try again in a minute.
         </p>
         <p>
-          When you pay with a token rather than ETH, the trade needs an approval first. Cosign checks your current allowance and,
+          When you pay with a token rather than ETH, the trade needs an approval first. Niroad checks your current allowance and,
           if it is short, gives you an approval for that exact amount before the trade. A graduated pool paid in a token goes
           through Permit2, so that can be two approvals: the token to Permit2, then Permit2 to the router until the draft expires.
         </p>
@@ -187,7 +187,7 @@ const linkShape = `{
           in your browser's storage and are never sent anywhere.
         </p>
         <p>
-          The desk is for $COSIGN holders: once the token is live, it reads the balance of the wallet you connect. Until then it is
+          The desk is for $NIROAD holders: once the token is live, it reads the balance of the wallet you connect. Until then it is
           open to everyone. The code is open source, so this is a thank-you, not a lock.
         </p>
       </section>
@@ -209,7 +209,7 @@ const linkShape = `{
         <p>
           Selling, general Uniswap v4 swaps outside Pons pools, multi-hop routes, and buys of tokens launched on Pons v3 or older Pons stacks.
           Swaps and Pons buys work on mainnet only, because neither Uniswap nor Pons lists a testnet deployment. An agent can still
-          draft other calls with <code>cosign_draft_call</code>, and the sign page marks calls it cannot read.
+          draft other calls with <code>niroad_draft_call</code>, and the sign page marks calls it cannot read.
         </p>
       </section>
     </article>

@@ -70,18 +70,18 @@ export function mountDesk() {
     if (a.open) {
       actions.hidden = true;
       text.textContent = a.why === 'prelaunch'
-        ? 'Open to everyone until $COSIGN launches.'
+        ? 'Open to everyone until $NIROAD launches.'
         : a.why === 'no-minimum'
           ? 'Open to everyone. No minimum holding is set.'
-          : `Open. This wallet holds ${a.balance} $COSIGN.`;
+          : `Open. This wallet holds ${a.balance} $NIROAD.`;
       return;
     }
     actions.hidden = false;
     text.textContent = a.why === 'connect'
-      ? `The desk opens for wallets holding at least ${a.min} $COSIGN. Connect to check. Nothing is signed or sent.`
+      ? `The desk opens for wallets holding at least ${a.min} $NIROAD. Connect to check. Nothing is signed or sent.`
       : a.why === 'short'
-        ? `This wallet holds ${a.balance} $COSIGN. The desk opens at ${a.min}.`
-        : 'Cosign could not reach Robinhood Chain to read your balance. Try again in a moment.';
+        ? `This wallet holds ${a.balance} $NIROAD. The desk opens at ${a.min}.`
+        : 'Niroad could not reach Robinhood Chain to read your balance. Try again in a moment.';
   }
 
   on(form, 'submit', (e) => {

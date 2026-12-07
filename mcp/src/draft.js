@@ -16,7 +16,7 @@ export function decodeDraft(payload) {
   try {
     parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
   } catch {
-    throw new Error('This is not a Cosign draft: the payload is not valid base64url JSON.');
+    throw new Error('This is not a Niroad draft: the payload is not valid base64url JSON.');
   }
   return normalize(parsed);
 }
@@ -29,7 +29,7 @@ export function payloadFromLink(link) {
   const hash = String(link).split('#')[1] || '';
   const params = new URLSearchParams(hash);
   const d = params.get('d');
-  if (!d) throw new Error('The link has no draft. Cosign links end in #d=...');
+  if (!d) throw new Error('The link has no draft. Niroad links end in #d=...');
   return d;
 }
 
@@ -62,9 +62,9 @@ function normalize(d) {
 /** Throws a plain-language error when a draft breaks the user's policy. */
 export function checkPolicy(policy, { valueWei, counterparty }) {
   if (policy.maxEth && valueWei > parseEther(policy.maxEth)) {
-    throw new Error(`Refused: this sends more ETH than COSIGN_MAX_ETH (${policy.maxEth} ETH).`);
+    throw new Error(`Refused: this sends more ETH than NIROAD_MAX_ETH (${policy.maxEth} ETH).`);
   }
   if (policy.allowTo.length && !policy.allowTo.includes(counterparty.toLowerCase())) {
-    throw new Error(`Refused: ${counterparty} is not in COSIGN_ALLOW_TO.`);
+    throw new Error(`Refused: ${counterparty} is not in NIROAD_ALLOW_TO.`);
   }
 }

@@ -1,5 +1,5 @@
 // The desk: signing rules and an opt-in history, stored only in this browser's localStorage.
-// Holder access reads the $COSIGN balance of a connected wallet. The code is open, so access is
+// Holder access reads the $NIROAD balance of a connected wallet. The code is open, so access is
 // a thank-you to holders, not a lock; the rules protect whoever sets them either way.
 import { erc20Abi, formatUnits, getAddress, isAddress, maxUint256, parseEther, parseUnits } from 'viem';
 import { token } from '../data/site';
@@ -10,13 +10,15 @@ export type Rules = { maxEth: string; blockTo: string[]; onlyTo: string[]; noUnl
 export type Entry = { key: string; at: number; action: string; to: string; chainId: number; status: 'opened' | 'signed' | 'reverted' | 'discarded'; tx?: string };
 type Store = { rules: Rules; history: Entry[] };
 
-const KEY = 'cosign.desk.v1';
+const KEY = 'niroad.desk.v1';
+// Rules saved before the rename from Cosign live under the old key; read them until the next save.
+const OLD_KEY = 'cosign.desk.v1';
 const MAX_HISTORY = 50;
 export const emptyRules: Rules = { maxEth: '', blockTo: [], onlyTo: [], noUnlimited: false, keepHistory: false };
 
 function load(): Store {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY) ?? '{}');
     return { rules: { ...emptyRules, ...raw.rules }, history: Array.isArray(raw.history) ? raw.history : [] };
   } catch {
     return { rules: { ...emptyRules }, history: [] };
