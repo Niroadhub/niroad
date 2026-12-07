@@ -1,0 +1,104 @@
+---
+import { site } from '../data/site';
+---
+<section class="notify wrap grid" id="notes" aria-labelledby="notify-title">
+  <div class="notify__copy">
+    <h2 id="notify-title" class="notify__title" data-split="lines">Get the launch note</h2>
+    <p class="notify__lead">
+      One email when {site.ticker} opens on Pons, and a short note when Niroad can draft something new. Nothing else, and
+      never anything to sign.
+    </p>
+  </div>
+  <form
+    class="sheet notify__form"
+    name="launch-notes"
+    method="POST"
+    action="/"
+    data-netlify="true"
+    netlify-honeypot="company"
+    data-notify
+  >
+    <header class="sheet__head">
+      <h3 class="sheet__kind">Launch notes</h3>
+      <p class="label">Kept by Netlify Forms. Not shared, not sold.</p>
+    </header>
+    <input type="hidden" name="form-name" value="launch-notes" />
+    <p class="notify__trap" aria-hidden="true">
+      <label>Leave this empty <input name="company" tabindex="-1" autocomplete="off" /></label>
+    </p>
+    <div class="notify__row">
+      <label class="notify__label" for="notify-email">Email</label>
+      <input class="notify__input" id="notify-email" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" />
+      <button class="btn btn--sign" type="submit" data-notify-btn>Send me the note</button>
+    </div>
+    <p class="label notify__status" role="status" aria-live="polite" data-notify-status></p>
+    <p class="label">
+      Reply to any note to be taken off the list. <a class="inline" href="/terms#privacy">How the address is kept</a>.
+    </p>
+  </form>
+</section>
+
+<style>
+  .notify { padding-top: clamp(6rem, 4rem + 8vw, 11rem); align-items: center; row-gap: 2rem; }
+  .notify__copy { grid-column: 1 / span 5; display: grid; gap: 1.25rem; }
+  .notify__title { font-family: var(--f-display); font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.025em; }
+  .notify__lead { font-size: var(--t-m); line-height: 1.45; max-width: 36ch; color: var(--c-muted); }
+  .notify__form { grid-column: 7 / span 6; display: grid; gap: 1rem; }
+  .notify__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .notify__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; align-items: end; }
+  .notify__label { grid-column: 1 / -1; font-size: var(--t-s); font-weight: 560; }
+  .notify__input {
+    min-height: 48px; padding: 0.7rem 0.9rem; min-width: 0;
+    font: inherit; font-family: var(--f-mono); color: var(--c-fg);
+    background: #fff; border: 1.5px solid var(--c-line-strong); border-radius: var(--radius);
+  }
+  .notify__input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; border-color: var(--c-fg); }
+  .notify__input[aria-invalid='true'] { border-color: var(--c-void); }
+  .notify__status:empty { display: none; }
+  .notify__status[data-tone='warn'] { color: var(--c-void); font-weight: 560; }
+  .notify__status[data-tone='ok'] { color: var(--c-fg); font-weight: 560; }
+  @media (max-width: 1023.98px) {
+    .notify__copy, .notify__form { grid-column: 1 / -1; }
+  }
+  @media (max-width: 479px) {
+    .notify__row { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  onPage(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-notify]');
+    if (!form) return;
+    const status = form.querySelector<HTMLElement>('[data-notify-status]')!;
+    const btn = form.querySelector<HTMLButtonElement>('[data-notify-btn]')!;
+    const email = form.querySelector<HTMLInputElement>('input[name="email"]')!;
+    const say = (t: string, tone: 'ok' | 'warn' | '' = '') => { status.textContent = t; status.dataset.tone = tone; };
+    const submit = async (e: Event) => {
+      e.preventDefault();
+      if (!email.checkValidity()) {
+        email.setAttribute('aria-invalid', 'true');
+        say('That does not look like an email address.', 'warn');
+        email.focus();
+        return;
+      }
+      email.removeAttribute('aria-invalid');
+      btn.disabled = true;
+      say('Sending…');
+      try {
+        const body = new URLSearchParams(new FormData(form) as any);
+        if (!body.has('form-name')) body.set('form-name', 'launch-notes');
+        const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+        if (!res.ok) throw new Error(String(res.status));
+        form.reset();
+        say('You are on the list. The first note comes at launch.', 'ok');
+      } catch {
+        say('That did not go through. Try again in a minute.', 'warn');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    form.addEventListener('submit', submit);
+    return () => form.removeEventListener('submit', submit);
+  });
+</script>

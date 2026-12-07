@@ -74,7 +74,7 @@ const jsonLd = {
       import { start } from '../engine/astro';
       import { setupMotion } from '../motion/setup';
       // The covering sheet carries the destination's form title, so a page turn reads as the next form.
-      const titles: Record<string, string> = { '/': 'Niroad', '/docs': 'Docs', '/sign': 'Draft', '/desk': 'Desk', '/token': 'Token', '/changelog': 'Changelog', '/receipts': 'Receipts' };
+      const titles: Record<string, string> = { '/': 'Niroad', '/docs': 'Docs', '/sign': 'Draft', '/desk': 'Desk', '/token': 'Token', '/changelog': 'Changelog', '/receipts': 'Receipts', '/terms': 'Terms' };
       document.addEventListener('astro:before-preparation', (e) => {
         const label = document.querySelector('[data-curtain-label]');
         if (label) label.textContent = titles[e.to.pathname.replace(/\/$/, '') || '/'] ?? 'Form 404';

@@ -1,0 +1,154 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, risks, networks } from '../data/site';
+import '../styles/sheet.css';
+import '../styles/paper.css';
+
+const updated = '2026-12-07';
+const updatedText = new Date(`${updated}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const issues = site.github ? `${site.github.replace(/\/$/, '')}/issues` : null;
+const sections = [
+  { id: 'what', title: 'What Niroad is' },
+  { id: 'yours', title: 'You sign, you decide' },
+  { id: 'advice', title: 'Not advice' },
+  { id: 'risks', title: 'Risks' },
+  { id: 'token', title: `The ${site.ticker} token` },
+  { id: 'others', title: 'Other people’s software' },
+  { id: 'warranty', title: 'No warranty' },
+  { id: 'privacy', title: 'Privacy' },
+  { id: 'changes', title: 'Changes and contact' },
+];
+---
+<Base title="Terms" description={`The terms for using Niroad and ${site.ticker}: you sign every transaction yourself, nothing here is advice, the risks of each trade, and what data the site keeps.`}>
+  <section class="paper wrap grid" aria-labelledby="terms-title">
+    <div class="paper__intro">
+      <h1 id="terms-title" class="paper__title" data-split="lines" data-intro>Terms.</h1>
+      <p class="paper__lead">
+        By using this site, the sign page, the desk or the MCP server, you agree to what follows. It is short on purpose.
+      </p>
+      <p class="paper__foot">Last changed <time datetime={updated}>{updatedText}</time>.</p>
+      <nav aria-label="On this page">
+        <ol class="terms__toc">
+          {sections.map((s) => <li><a class="ink-link" href={`#${s.id}`}>{s.title}</a></li>)}
+        </ol>
+      </nav>
+    </div>
+
+    <div class="paper__main terms">
+      <article class="sheet" id="what" aria-labelledby="what-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="what-t">What Niroad is</h2></header>
+        <p>
+          Niroad is free, open-source software. It has two parts: an MCP server that lets an AI agent write a draft of a
+          Robinhood Chain transaction, and this website, where you read a draft and send it from your own wallet if you
+          choose to.
+        </p>
+        <p>
+          Niroad is not a bank, broker, exchange or wallet. It never holds your keys or your funds, and it has no contract
+          of its own on chain. It is not affiliated with Robinhood Markets, Inc., Uniswap Labs or Pons.
+        </p>
+      </article>
+
+      <article class="sheet" id="yours" aria-labelledby="yours-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="yours-t">You sign, you decide</h2></header>
+        <p>
+          A transaction only happens when you approve it in your wallet. Before you do, read the draft and the checks on the
+          sign page. If anything is unclear, discard it.
+        </p>
+        <p>
+          Blockchain transactions are final. Nobody, including us, can reverse one, refund a network fee, or recover funds
+          sent to the wrong address. You are responsible for what you sign, for the limits you set, and for keeping your
+          wallet and recovery phrase safe.
+        </p>
+        <p>
+          An AI agent can misread a request or be steered by what it reads. The checks on the sign page catch many mistakes,
+          not all of them.
+        </p>
+      </article>
+
+      <article class="sheet" id="advice" aria-labelledby="advice-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="advice-t">Not advice</h2></header>
+        <p>
+          Nothing on this site, in the docs, in the MCP server's replies or in anything we post is financial, investment,
+          legal or tax advice. Quotes and checks describe what a transaction does, not whether it is a good idea.
+        </p>
+        <p>
+          You are responsible for knowing whether you may use crypto assets, tokenized stocks or this software where you
+          live, and for any tax that follows.
+        </p>
+      </article>
+
+      <article class="sheet" id="risks" aria-labelledby="risks-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="risks-t">Risks</h2></header>
+        <ul class="ruled">
+          {risks.map((r) => <li><strong>{r.title}</strong> {r.text}</li>)}
+          <li><strong>Networks and services go down.</strong> Robinhood Chain, its RPC endpoints, the explorer or this site can be slow or unavailable, and a check that cannot reach the chain says so instead of passing.</li>
+        </ul>
+      </article>
+
+      <article class="sheet" id="token" aria-labelledby="token-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="token-t">The {site.ticker} token</h2></header>
+        <p>
+          {site.ticker} is a memecoin launched on Pons. It gives you no share, dividend, vote, claim or promise of anything,
+          and it can lose all of its value. Niroad works the same with or without it. Holding it may open the desk, and that
+          is all it does.
+        </p>
+        <p>Its contract address is published on the <a class="inline" href="/token">token page</a> on launch day. Trust no other.</p>
+      </article>
+
+      <article class="sheet" id="others" aria-labelledby="others-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="others-t">Other people’s software</h2></header>
+        <p>
+          Drafts call contracts that others run: Uniswap, Pons, Permit2, and the tokens themselves. Your wallet, your AI
+          agent and the RPC endpoints are also run by others. Each has its own terms and risks, and we do not control them.
+          The contracts Niroad calls, and where each address came from, are on <a class="inline" href="/receipts">Receipts</a>.
+        </p>
+      </article>
+
+      <article class="sheet" id="warranty" aria-labelledby="warranty-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="warranty-t">No warranty</h2></header>
+        <p>
+          Niroad is provided as it is, without warranty of any kind, as its <a class="inline" href={site.github ? `${site.github}/blob/main/LICENSE` : "/terms"} rel="noopener" target="_blank">MIT license</a> says. It has not been
+          audited by an outside firm. To the extent the law allows, the people who build Niroad are not liable for any loss
+          that comes from using it, including lost funds, failed transactions and network fees.
+        </p>
+      </article>
+
+      <article class="sheet" id="privacy" aria-labelledby="privacy-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="privacy-t">Privacy</h2></header>
+        <ul class="ruled">
+          <li><strong>Drafts.</strong> A draft lives after the # in its link. Browsers do not send that part to any server, so we never receive it.</li>
+          <li><strong>Your wallet.</strong> The site sees the address you connect and nothing else. It remembers which wallet you picked in your browser, so a return visit reconnects. Disconnect clears it.</li>
+          <li><strong>The desk.</strong> Rules and the opt-in history are kept in your browser's storage. Clearing them, or your browser data, deletes them.</li>
+          <li><strong>The chain.</strong> To check a draft, your browser asks a Robinhood Chain RPC endpoint ({new URL(networks[4663].rpc).host}, or {new URL(networks[4663].fallbackRpc).host} as a fallback) about the addresses in it. Those providers see the request.</li>
+          <li><strong>Launch notes.</strong> If you sign up, your email is stored with Netlify Forms. It is used only to send the notes, never shared or sold. Reply to any note to be removed.</li>
+          <li><strong>Hosting.</strong> The site is hosted on Netlify, which keeps standard request logs. Niroad runs no analytics and sets no tracking cookies.</li>
+        </ul>
+      </article>
+
+      <article class="sheet" id="changes" aria-labelledby="changes-t">
+        <header class="sheet__head"><h2 class="sheet__kind" id="changes-t">Changes and contact</h2></header>
+        <p>
+          These terms may change as Niroad does. The date at the top moves when they do, and every change is in the
+          <a class="inline" href="/changelog">changelog</a> and the public code history.
+        </p>
+        <p>
+          {issues
+            ? <>Questions or a problem to report: <a class="inline" href={issues} rel="noopener" target="_blank">open an issue on GitHub</a>.</>
+            : 'Questions or a problem to report: open an issue on the repository once it is public.'}
+          {' '}Please never send a private key or recovery phrase to anyone, us included.
+        </p>
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .terms__toc { list-style: none; padding: 0; display: grid; gap: 0.15rem; margin-top: 0.5rem; font-size: var(--t-s); }
+  .terms__toc a { display: inline-flex; min-height: 36px; align-items: center; }
+  .terms .sheet { display: grid; gap: 0.9rem; scroll-margin-top: 1.5rem; }
+  .terms .sheet p { max-width: 62ch; }
+  .terms strong { font-weight: 600; }
+  @media (max-width: 1023.98px) {
+    .terms__toc { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+  }
+</style>

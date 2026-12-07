@@ -4,10 +4,12 @@ import ExampleSheet from '../components/ExampleSheet.astro';
 import TryDemo from '../components/TryDemo.astro';
 import TokenCopy from '../components/TokenCopy.astro';
 import CopyBlock from '../components/CopyBlock.astro';
-import { site, tools, clauses, token, installConfig, networks } from '../data/site';
+import { site, tools, clauses, token, installConfig, networks, limits, risks } from '../data/site';
+import Notify from '../components/Notify.astro';
 const live = Boolean(token.contract);
 const chartUrl = token.contract ? `${networks[4663].explorer}/token/${token.contract}` : null;
 import '../styles/sheet.css';
+import '../styles/paper.css';
 ---
 <Base>
   <section class="hero" data-hero aria-labelledby="hero-title">
@@ -126,6 +128,40 @@ import '../styles/sheet.css';
     </div>
   </section>
 
+  <section class="limits wrap grid" id="limits" aria-labelledby="limits-title">
+    <div class="limits__copy">
+      <h2 id="limits-title" class="section-title" data-split="lines">Limits you set before the agent asks</h2>
+      <p class="limits__lead">
+        An agent can be wrong, or talked into something. Set a ceiling once and Niroad refuses any draft above it,
+        before you ever see a link.
+      </p>
+      <div class="limits__nocontract">
+        <h3>No contract of ours to trust</h3>
+        <p>
+          Niroad puts nothing on chain. The limits live in the server on your machine and in your browser, so there is no
+          contract to approve, upgrade or drain. Every contract a draft can call is listed, with where its address came
+          from, on <a class="inline" href="/receipts">Receipts</a>.
+        </p>
+      </div>
+    </div>
+    <article class="sheet limits__sheet" aria-labelledby="limits-form-title" data-reveal="ink">
+      <header class="sheet__head">
+        <h3 class="sheet__kind" id="limits-form-title">Spending limits</h3>
+        <p class="label">Set by you. Read on every draft.</p>
+      </header>
+      <ul class="ruled limits__list">
+        {limits.map((l) => (
+          <li>
+            <p class="limits__name"><span class="mono">{l.name}</span><span class="label">{l.where}</span></p>
+            <p>{l.does}</p>
+            <p class="label">{l.note}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="label"><a class="inline" href="/docs#install">How to set them</a> · <a class="inline" href="/desk">Open the desk</a></p>
+    </article>
+  </section>
+
   <section class="clauses wrap" aria-labelledby="clauses-title">
     <h2 id="clauses-title" class="section-title" data-split="lines">What Niroad will never do</h2>
     <ol class="clauses__list">
@@ -137,6 +173,22 @@ import '../styles/sheet.css';
         </li>
       ))}
     </ol>
+  </section>
+
+  <section class="risks wrap" id="risks" aria-labelledby="risks-title">
+    <div class="risks__head">
+      <h2 id="risks-title" class="section-title" data-split="lines">Read this before you sign</h2>
+      <p class="risks__intro">Niroad checks each draft against the chain. It cannot take the risk out of the trade itself.</p>
+    </div>
+    <ol class="risks__list">
+      {risks.map((r) => (
+        <li class="risk" data-reveal="ink">
+          <h3 class="risk__title">{r.title}</h3>
+          <p class="risk__text">{r.text}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="label risks__foot">The full list, and what you agree to by using Niroad, is in <a class="inline" href="/terms">the terms</a>.</p>
   </section>
 
   <section class="token wrap grid" id="token" aria-labelledby="token-title">
@@ -179,6 +231,8 @@ import '../styles/sheet.css';
       <p class="label">{site.ticker} is a memecoin. It gives you no share of anything and it can go to zero. Nothing here is financial advice.</p>
     </article>
   </section>
+
+  <Notify />
 </Base>
 
 <script>
@@ -343,6 +397,25 @@ import '../styles/sheet.css';
   .clause__title { font-family: var(--f-display); font-size: var(--t-m); line-height: 1.2; letter-spacing: -0.01em; }
   .clause__text { color: var(--c-muted); max-width: 50ch; }
 
+  .limits { padding-bottom: clamp(6rem, 4rem + 8vw, 11rem); align-items: start; row-gap: 2.5rem; }
+  .limits__copy { grid-column: 1 / span 5; display: grid; gap: 1.5rem; align-content: start; }
+  .limits__lead { font-size: var(--t-m); line-height: 1.45; max-width: 36ch; }
+  .limits__nocontract { padding-top: 1.25rem; border-top: 1px solid var(--c-line); display: grid; gap: 0.5rem; max-width: 44ch; }
+  .limits__nocontract h3 { font-weight: 600; }
+  .limits__nocontract p { color: var(--c-muted); }
+  .limits__sheet { grid-column: 7 / span 6; transform: rotate(-0.5deg); }
+  .limits__list li { display: grid; gap: 0.3rem; }
+  .limits__name { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; font-weight: 500; }
+
+  .risks { padding-bottom: clamp(6rem, 4rem + 8vw, 11rem); }
+  .risks__head { display: flex; justify-content: space-between; align-items: end; gap: var(--gutter); flex-wrap: wrap; margin-bottom: clamp(1.5rem, 1rem + 2vw, 3rem); }
+  .risks__intro { max-width: 36ch; color: var(--c-muted); }
+  .risks__list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); border-top: 1.5px solid var(--c-fg); }
+  .risk { display: grid; gap: 0.5rem; align-content: start; padding: clamp(1.25rem, 1rem + 1vw, 1.75rem) var(--gutter) clamp(1.25rem, 1rem + 1vw, 1.75rem) 0; border-bottom: 1px solid var(--c-line); }
+  .risk__title { font-family: var(--f-display); font-size: var(--t-m); line-height: 1.2; letter-spacing: -0.01em; }
+  .risk__text { color: var(--c-muted); max-width: 46ch; }
+  .risks__foot { margin-top: 1.25rem; }
+
   .token { align-items: start; row-gap: 2.5rem; }
   .token__intro { grid-column: 1 / span 5; display: grid; gap: 1.5rem; }
   .token__title {
@@ -372,6 +445,8 @@ import '../styles/sheet.css';
     .install__copy, .install__code { grid-column: 1 / -1; }
     .install__code { margin-top: 0; }
     .token__intro, .token__sheet { grid-column: 1 / -1; }
+    .limits__copy, .limits__sheet { grid-column: 1 / -1; }
+    .limits__sheet { transform: none; }
     .token__sheet { transform: none; }
   }
   @media (max-width: 767px) {

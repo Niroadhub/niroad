@@ -1,5 +1,6 @@
 ---
 import { site } from '../data/site';
+import Social from './Social.astro';
 const year = new Date().getFullYear();
 // On /sign the page you would go to is this one, so the line points at the link field instead.
 const signHref = Astro.url.pathname.replace(/\/$/, '') === '/sign' ? '#draft-link' : '/sign';
@@ -11,11 +12,9 @@ const pages = [
   { href: '/sign', label: 'Sign a draft' },
   { href: '/changelog', label: 'Changelog' },
   { href: '/receipts', label: 'Receipts' },
+  { href: '/terms', label: 'Terms' },
 ];
-const external = [
-  site.github && { href: site.github, label: 'GitHub' },
-  site.x && { href: site.x, label: 'X' },
-].filter(Boolean) as { href: string; label: string }[];
+const external = [site.github && { href: site.github, label: 'GitHub' }].filter(Boolean) as { href: string; label: string }[];
 ---
 <footer class="footer">
   <div class="wrap">
@@ -31,9 +30,11 @@ const external = [
         {pages.map((l) => <li><a class="ink-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a></li>)}
         {external.map((l) => <li><a class="ink-link" href={l.href} rel="me noopener" target="_blank">{l.label}</a></li>)}
       </ul>
+      <Social variant="footer" />
       <p class="footer__small">
         Niroad is open-source software for Robinhood Chain. It is not affiliated with Robinhood Markets, Inc.{' '}
-        {site.ticker} is a memecoin. Nothing on this site is financial advice. {year}.
+        {site.ticker} is a memecoin. Nothing on this site is financial advice. You sign every transaction yourself and
+        carry its risk; <a class="inline" href="/terms">the terms</a> say what that means. {year}.
       </p>
     </div>
   </div>

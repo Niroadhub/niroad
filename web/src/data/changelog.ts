@@ -5,6 +5,19 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Limits, risks and terms up front',
+    items: [
+      'The home page now explains the spending limits you can set, and that Niroad has no contract of its own on chain.',
+      'A plain list of what can go wrong with a swap or a Pons buy sits on the home page, before the token.',
+      'A terms page covers who signs, what is not advice, the token, the warranty and what data the site keeps. The code is now MIT licensed in a LICENSE file.',
+      'Sign up for the launch note with your email. It is one email at launch and a short note when Niroad can draft something new.',
+      'X and Telegram links are ready in the header and footer, and show as soon as the accounts exist.',
+    ],
+  },
+  {
+    commit: '69d5cd9',
+    date: '2026-12-07',
+    time: '21:35',
     title: 'Drafts no longer expire',
     items: [
       'A draft link stays open until you sign or discard it. The 30-minute limit and the expiresInMinutes input are gone from every tool.',

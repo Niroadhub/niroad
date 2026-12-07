@@ -1,6 +1,7 @@
 ---
 import Mark from './Mark.astro';
 import Wallet from './Wallet.astro';
+import Social from './Social.astro';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
   { href: '/docs', label: 'Docs' },
@@ -24,6 +25,7 @@ const links = [
         ))}
       </ul>
     </nav>
+    <Social variant="header" />
     <Wallet />
   </div>
 </header>
@@ -43,7 +45,8 @@ const links = [
   .header__row nav { margin-left: auto; }
   /* On phones the menu takes its own row under the name and the wallet button. */
   @media (max-width: 719px) {
-    .header__row { flex-wrap: wrap; justify-content: space-between; row-gap: 0; padding-top: 0.35rem; }
+    .header__row { flex-wrap: wrap; row-gap: 0; column-gap: 0.5rem; padding-top: 0.35rem; }
+    .wordmark { margin-right: auto; }
     .header__row nav { order: 3; flex-basis: 100%; margin-left: 0; border-top: 1px solid var(--c-line); }
     .header__nav { justify-content: space-between; }
   }

@@ -11,7 +11,9 @@ export const site = {
   description:
     'Niroad lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
   github: 'https://github.com/Niroadhub/niroad',
+  // Paste the profile URLs once the accounts exist; the header and footer show them as soon as they are set.
   x: '',
+  telegram: '',
   npmPackage: 'niroad-mcp',
   // Flip to true after `npm publish`; the install blocks switch to npx.
   npmPublished: false,
@@ -108,6 +110,67 @@ export const clauses = [
   {
     title: 'Draft past the limits you set.',
     text: 'With NIROAD_MAX_ETH and NIROAD_ALLOW_TO in your config, the server refuses any draft outside them.',
+  },
+];
+
+// The limits a user sets. The first three live in the MCP server's config on the user's machine,
+// the last in the browser that opens the sign page.
+export const limits = [
+  {
+    name: 'NIROAD_MAX_ETH',
+    where: 'MCP config',
+    does: 'The most ETH any single draft may attach. The server refuses to write a draft above it.',
+    note: 'Counts ETH only. Token amounts are not capped, so pair it with NIROAD_ALLOW_TO.',
+  },
+  {
+    name: 'NIROAD_ALLOW_TO',
+    where: 'MCP config',
+    does: 'The only wallets a transfer may go to and the only contracts a draft may call.',
+    note: 'For swaps and Pons buys, list the router or the Pons contract here too.',
+  },
+  {
+    name: 'NIROAD_NETWORK',
+    where: 'MCP config',
+    does: 'Mainnet or testnet. Set it to testnet while you try Niroad, where nothing has value.',
+    note: 'Mainnet is the default.',
+  },
+  {
+    name: 'Desk rules',
+    where: 'Your browser',
+    does: 'A second check on the sign page: an ETH cap, blocked and allowed addresses, and no unlimited approvals.',
+    note: 'The sign page stops a draft that breaks one, whoever wrote it.',
+  },
+];
+
+// What can go wrong with the trades Niroad drafts. Shown on the home page and in the terms.
+export const risks = [
+  {
+    title: 'Prices move between the draft and your signature.',
+    text: 'Every swap and Pons buy carries a minimum you will accept. Drafts do not expire, so an old link trades at the price when you sign, never below that minimum. If the price has moved past it, the transaction fails on chain and the network fee is still spent.',
+  },
+  {
+    title: 'Small pools move a lot.',
+    text: 'In a thin pool a small buy can shift the price. The sign page re-prices each trade and warns when the minimum sits far below the quote, but it cannot make a pool deeper.',
+  },
+  {
+    title: 'Pons launches are early-stage tokens.',
+    text: 'On the bonding curve every buy raises the price for the next one. After a launch graduates to its Uniswap v4 pool, the Pons fee and any creator tax come out of each buy. Most launches go to zero.',
+  },
+  {
+    title: 'Anyone can make a token with any name.',
+    text: 'A ticker can copy a well-known one. Niroad shows the contract address in every draft and checks it matches the trade, not that the token is genuine or worth anything.',
+  },
+  {
+    title: 'Tokenized stocks come with their issuer\'s terms.',
+    text: 'Robinhood Chain carries tokens that track stocks. They are issued by others, may be limited where you live, and are not shares held at Robinhood. Niroad does not check whether you may hold them.',
+  },
+  {
+    title: 'Approvals outlast the trade.',
+    text: 'Paying with a token needs an approval first. Niroad drafts approvals for the exact amount, which the trade then uses up. An approval you sign elsewhere may be unlimited, and the desk can block those.',
+  },
+  {
+    title: 'The software has not been audited.',
+    text: 'Niroad is open source and tested against mainnet, but no outside firm has reviewed it. Read each draft before you sign, and start small.',
   },
 ];
 

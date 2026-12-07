@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site, networks } from '../data/site';
+import { site, networks, token } from '../data/site';
 import { contracts, lastCheck, tests, transactions } from '../data/receipts';
 import '../styles/sheet.css';
 import '../styles/paper.css';
@@ -27,6 +27,13 @@ const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
           <h2 class="sheet__kind" id="contracts-title">Contracts</h2>
           <p class="label">Robinhood Chain, chain id 4663</p>
         </header>
+        <p>
+          Niroad has no contract of its own, so there is nothing of ours to approve or upgrade. These are the contracts its
+          drafts call, each checked for code at its address in the mainnet check below.
+          {token.contract
+            ? <> The {site.ticker} token, made by the Pons factory, is at <a class="inline mono" href={`${explorer}/token/${token.contract}`} rel="noopener" target="_blank">{token.contract}</a>.</>
+            : <> The {site.ticker} token contract joins this list on launch day.</>}
+        </p>
         <ul class="ruled contracts">
           {contracts.map((c) => (
             <li>
@@ -66,7 +73,7 @@ const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
         <div class="sheet__part">
           <h3 class="sheet__part-title">Run it again</h3>
           <pre class="rerun"><code>{rerun}</code></pre>
-          <p class="label">Add <span class="mono">--pons 0x…</span> with a launch still on its curve to try a Pons buy.</p>
+          <p class="label">Add <span class="mono">--pons 0x…</span> with any Pons launch, on its curve or graduated, to try a Pons buy.</p>
         </div>
       </article>
 
@@ -86,8 +93,9 @@ const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
               ))}
             </ul>
           : <p class="muted">
-              No real transaction has been signed through Niroad yet. The first small swap goes here, with its
-              hash, once it is on chain.
+              No real transaction has been signed through Niroad yet. The first one is a small mainnet swap, and it goes
+              here with its hash so anyone can open it on the explorer. Until then, the simulated runs above are the
+              evidence, and you can repeat them yourself.
             </p>}
       </article>
 
