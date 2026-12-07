@@ -10,7 +10,7 @@ export const site = {
   url: 'https://cosign-rh.netlify.app',
   description:
     'Cosign lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
-  github: '',
+  github: 'https://github.com/Niroadhub/cosign',
   x: '',
   npmPackage: 'cosign-mcp',
   // Flip to true after `npm publish`; the install blocks switch to npx.

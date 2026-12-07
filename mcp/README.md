@@ -9,7 +9,7 @@ Node 20 or newer.
 Not on npm yet. Run it from this repository:
 
 ```bash
-git clone <your-repo-url> cosign
+git clone https://github.com/Niroadhub/cosign cosign
 cd cosign/mcp
 npm install
 ```

@@ -33,7 +33,7 @@ If the site ends up on a different domain than `cosign-rh.netlify.app`, update i
 
 ## Before launch
 
-- Fill in `github` and `x` in `web/src/data/site.ts`. The footer shows those links only once they are set.
+- Fill in `x` in `web/src/data/site.ts`. The footer shows the link only once it is set. `github` points at https://github.com/Niroadhub/cosign.
 - After the token is live on Pons, put the contract address in `token.contract` in the same file.
 - Check the RPC and explorer URLs against the official Robinhood Chain docs.
 - After `npm publish` in `mcp/`, set `npmPublished: true` in `web/src/data/site.ts`. The install blocks on the home page and in the docs then switch to `npx`.

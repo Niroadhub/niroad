@@ -5,6 +5,15 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'The code is public',
+    items: [
+      'Cosign now lives at github.com/Niroadhub/cosign. The footer links to it, and every commit code on this page opens its commit.',
+    ],
+  },
+  {
+    commit: '14774ca',
+    date: '2026-12-07',
+    time: '17:58',
     title: 'Buy Pons tokens after they graduate',
     items: [
       'cosign_draft_pons_buy now follows a token past graduation: on the curve before, in its Uniswap v4 pool after, through the Universal Router.',
