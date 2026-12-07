@@ -15,7 +15,7 @@ import {
   type PublicClient,
 } from 'viem';
 import type { Draft } from './draft';
-import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORY, PONS_HOOK, UNISWAP, UNISWAP_V4, decodeV4Buy, gapPercent, permit2Abi, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quoterAbi, routerAbi, v4QuoterAbi, type V4Buy } from './known';
+import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORIES, UNISWAP, UNISWAP_V4, decodeV4Buy, gapPercent, permit2Abi, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quoterAbi, routerAbi, v4QuoterAbi, type V4Buy } from './known';
 import { networks, type NetworkId } from '../data/site';
 
 export type Check = { state: 'ok' | 'warn' | 'pending' | 'info'; text: string };
@@ -217,11 +217,18 @@ async function readSwap(client: PublicClient, d: Draft, s: Extract<Decoded, { ki
   deadlineCheck(s.deadline, 'swap', checks);
 }
 
+/** Asks each known Pons factory for the token's launch, and returns it with that factory's hook. */
+async function findPonsLaunch(client: PublicClient, token: `0x${string}`) {
+  for (const { factory, hook } of PONS_FACTORIES) {
+    const launch = await client.readContract({ address: factory, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [token] }).catch(() => null);
+    if (launch?.exists) return { launch, hook };
+  }
+  return null;
+}
+
 async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'ponsBuy' }>, reading: Reading, checks: Check[], signer?: `0x${string}`) {
-  const launch = d.subject
-    ? await client.readContract({ address: PONS_FACTORY, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [d.subject] }).catch(() => null)
-    : null;
-  if (!launch || !launch.exists || !same(launch.curve, d.to)) {
+  const launch = d.subject ? (await findPonsLaunch(client, d.subject))?.launch : null;
+  if (!launch || !same(launch.curve, d.to)) {
     reading.action = 'Call buy on an unrecognised contract';
     checks.push({ state: 'warn', text: 'Niroad could not confirm on the Pons factory that this contract is the bonding curve of a Pons launch. Do not sign unless you know it.' });
     return;
@@ -271,11 +278,12 @@ async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
   checks.push({ state: 'ok', text: `The router is the Uniswap Universal Router at ${UNISWAP_V4.universalRouter}, the address in the Pons docs for Robinhood Chain.` });
 
   // The pool must be the one Pons opened for this token: same pair, fee, spacing and the Pons hook.
-  const launch = await client.readContract({ address: PONS_FACTORY, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [get] }).catch(() => null);
-  const isPons = !!launch && launch.exists && same(b.poolKey.hooks, PONS_HOOK) && same(launch.pairToken, pay)
+  const found = await findPonsLaunch(client, get);
+  const launch = found?.launch;
+  const isPons = !!found && !!launch && same(b.poolKey.hooks, found.hook) && same(launch.pairToken, pay)
     && Number(launch.poolFee) === b.poolKey.fee && Number(launch.tickSpacing) === b.poolKey.tickSpacing;
   if (!isPons) {
-    checks.push({ state: 'warn', text: `Niroad could not confirm on the Pons factory that this is the graduated pool of ${getMeta.symbol}. Do not sign unless you know this pool.` });
+    checks.push({ state: 'warn', text: `Niroad could not confirm on a Pons factory that this is the Pons pool of ${getMeta.symbol}. Do not sign unless you know this pool.` });
   } else {
     checks.push({ state: 'ok', text: `This is the Uniswap v4 pool of ${getMeta.symbol} (${get}), with the Pons hook, confirmed on the Pons factory.` });
     if (launch.phase !== 2) checks.push({ state: 'warn', text: `${getMeta.symbol} has no open pool yet. The buy would fail.` });

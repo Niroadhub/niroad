@@ -4,9 +4,9 @@
 //   node --env-file=.env.local scripts/check-chain.js [--token 0x…] [--pons 0x…]
 // --token: an ERC-20 with a Uniswap v3 pool against WETH (default: the PONS token from the Pons docs).
 // --pons:  a Pons v2 launch paired with ETH, on its bonding curve or graduated to Uniswap v4.
-import { decodeFunctionResult, encodeFunctionData, erc20Abi, formatEther, getAddress, parseEther } from 'viem';
+import { decodeFunctionResult, encodeFunctionData, erc20Abi, formatEther, getAddress, parseAbi, parseEther } from 'viem';
 import { loadConfig, makeClient } from '../src/network.js';
-import { PHASE, PONS, UNISWAP, UNISWAP_V4, decodeV4Buy, planPonsBuy, planSwap, ponsCurveAbi, ponsFactoryAbi, routerAbi, v4QuoterAbi } from '../src/trade.js';
+import { PHASE, PONS, PONS_POOL_LAUNCH, UNISWAP, UNISWAP_V4, decodeV4Buy, findPonsLaunch, planPonsBuy, planSwap, ponsCurveAbi, routerAbi, v4QuoterAbi } from '../src/trade.js';
 
 const PONS_TOKEN = getAddress('0x39dbed3a2bd333467115de45665cc57f813c4571');
 const WETH_FROM_DOCS = getAddress('0x0bd7d308f8e1639fab988df18a8011f41eacad73');
@@ -48,6 +48,7 @@ if (!reachable) {
 
 for (const [name, address] of [
   ['SwapRouter02', UNISWAP.router], ['QuoterV2', UNISWAP.quoter], ['Pons v2 factory', PONS.factory], ['Pons v2 hook', PONS.hook],
+  ['Pons pool launch factory', PONS_POOL_LAUNCH.factory], ['Pons pool launch hook', PONS_POOL_LAUNCH.hook],
   ['Universal Router', UNISWAP_V4.universalRouter], ['v4 Quoter', UNISWAP_V4.quoter], ['Permit2', UNISWAP_V4.permit2],
 ]) {
   await step(`${name} has code at ${address}`, async () => {
@@ -55,6 +56,14 @@ for (const [name, address] of [
     if (!code || code === '0x') throw new Error('no contract there');
   });
 }
+
+await step('the pool launch factory and its hook share the v2 factory\'s owner, and the hook names that factory', async () => {
+  const read = (address, fn) => client.readContract({ address, abi: parseAbi([`function ${fn}() view returns (address)`]), functionName: fn }).then(getAddress);
+  const [owner, factoryOwner, hookOwner, hookFactory] = await Promise.all([read(PONS.factory, 'owner'), read(PONS_POOL_LAUNCH.factory, 'owner'), read(PONS_POOL_LAUNCH.hook, 'owner'), read(PONS_POOL_LAUNCH.hook, 'factory')]);
+  if (factoryOwner !== owner || hookOwner !== owner) throw new Error(`owners differ: v2 ${owner}, factory ${factoryOwner}, hook ${hookOwner}`);
+  if (hookFactory !== PONS_POOL_LAUNCH.factory) throw new Error(`the hook names ${hookFactory}`);
+  return `owner ${owner}`;
+});
 
 await step('SwapRouter02.WETH9() matches the WETH in the Pons docs', async () => {
   const weth = getAddress(await client.readContract({ address: UNISWAP.router, abi: routerAbi, functionName: 'WETH9' }));
@@ -81,17 +90,18 @@ await step(`swap ${token} back to ETH builds a plan with an approval first`, asy
 
 const pons = arg('pons');
 if (!pons) {
-  skip('Pons buy: pass --pons <token>, a v2 launch paired with ETH, on its curve or graduated (pick one on ponsfamily.com)');
+  skip('Pons buy: pass --pons <token>, a Pons launch paired with ETH, on its curve or graduated (pick one on ponsfamily.com)');
 } else {
-  const launch = await client.readContract({ address: PONS.factory, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [getAddress(pons)] })
-    .catch((err) => { fail('getLaunchedToken', err); return null; });
+  const found = await findPonsLaunch(client, pons);
+  if (!found) fail('getLaunchedToken', new Error('no known Pons factory launched this token'));
+  const launch = found?.launch;
   if (launch) {
-    console.log(`INFO  launch ${pons}: exists ${launch.exists}, phase ${launch.phase}, curve ${launch.curve}, pair ${launch.pairToken}`);
+    console.log(`INFO  launch ${pons}: factory ${found.factory}, phase ${launch.phase}, curve ${launch.curve}, pair ${launch.pairToken}`);
     if (launch.phase === PHASE.pool) await step(`Pons buy of 0.0005 ETH of ${pons} simulates in its Uniswap v4 pool`, async () => {
       const plan = await planPonsBuy(client, { token: pons, amount: '0.0005', from: PROBE });
       if (plan.tx.valueWei === 0n) throw new Error('this launch is paired with a token; the check only simulates ETH pairs');
       const v4 = decodeV4Buy(plan.tx.data);
-      if (getAddress(v4.poolKey.hooks) !== PONS.hook) throw new Error('the pool key does not carry the Pons hook');
+      if (getAddress(v4.poolKey.hooks) !== found.hook) throw new Error('the pool key does not carry its factory\'s Pons hook');
       // Quote, buy and balance in one simulated block, so a trade landing in between cannot skew the comparison.
       const quoteCall = encodeFunctionData({ abi: v4QuoterAbi, functionName: 'quoteExactInputSingle', args: [{ poolKey: v4.poolKey, zeroForOne: v4.zeroForOne, exactAmount: v4.amountIn, hookData: '0x' }] });
       const balCall = encodeFunctionData({ abi: erc20Abi, functionName: 'balanceOf', args: [PROBE] });

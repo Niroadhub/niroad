@@ -13,6 +13,13 @@ export const PONS = {
   // The v4 hook every pool graduated from this factory carries (Pons docs, developers/contracts).
   hook: getAddress('0xe5e702641ea86f4ae6cc3cdaed2b886f976be044'),
 };
+// Pons launches straight into a Uniswap v4 pool from this factory, with no curve. It is not in the Pons
+// docs yet: it is an upgradeable proxy owned by the same 2-of-3 Safe as the v2 factory, and its hook names it.
+export const PONS_POOL_LAUNCH = {
+  factory: getAddress('0x134216de473810945cd63d6c874e7a5c42e64ced'),
+  hook: getAddress('0xb496109611aafb4f4b3792fff19f7bc80e5d65cc'),
+};
+export const PONS_FACTORIES = [PONS, PONS_POOL_LAUNCH];
 export const UNISWAP_V4 = {
   universalRouter: getAddress('0x8876789976decbfcbbbe364623c63652db8c0904'),
   quoter: getAddress('0xe202bb8dd524ee9c5e679e5b5809f7a373a982ef'),
@@ -79,11 +86,11 @@ const exactInSingle = [{ type: 'tuple', components: [{ ...poolKeyTuple, name: 'p
 const currencyAmount = [{ type: 'address' }, { type: 'uint256' }];
 
 /** v4 sorts a pool's currencies by address; native ETH is the zero address, so it is always currency0. */
-export function ponsPoolKey(launch) {
+export function ponsPoolKey(launch, hook = PONS.hook) {
   const token = getAddress(launch.token);
   const pair = getAddress(launch.pairToken);
   const [currency0, currency1] = BigInt(pair) < BigInt(token) ? [pair, token] : [token, pair];
-  return { currency0, currency1, fee: Number(launch.poolFee), tickSpacing: Number(launch.tickSpacing), hooks: PONS.hook };
+  return { currency0, currency1, fee: Number(launch.poolFee), tickSpacing: Number(launch.tickSpacing), hooks: hook };
 }
 
 /** One exact-input swap through the Universal Router. The router pays the signer, so there is no recipient to set. */
@@ -223,15 +230,25 @@ export function quotePonsBuy({ quoteIn, quoteReserve, tokenReserve, feeBps, crea
   return { tokensOut, partial, fees };
 }
 
+/** Asks each known Pons factory for the token's launch. Returns the launch and the factory's hook, or null. */
+export async function findPonsLaunch(client, token) {
+  for (const stack of PONS_FACTORIES) {
+    const launch = await client.readContract({ address: stack.factory, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [getAddress(token)] }).catch(() => null);
+    if (launch?.exists) return { launch: { ...launch, token: getAddress(token) }, factory: stack.factory, hook: stack.hook };
+  }
+  return null;
+}
+
 /** Buys a Pons launch on its bonding curve, before graduation. The buyer must be named: the curve sends to `recipient`. */
 export async function planPonsBuy(client, { token, amount, slippagePercent, from, deadline }) {
   const slip = slippageBps(slippagePercent);
-  const launch = await client.readContract({ address: PONS.factory, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [getAddress(token)] });
-  if (!launch.exists) {
-    throw new Error('This token was not launched by the current Pons v2 factory. Niroad drafts buys for that factory only, not for Pons v3 or older stacks.');
+  const found = await findPonsLaunch(client, token);
+  if (!found) {
+    throw new Error('This token was not launched by a Pons factory Niroad knows: the v2 factory or the newer pool launch factory. Older Pons stacks are not supported.');
   }
+  const { launch, hook } = found;
   if (launch.phase === PHASE.swept) throw new Error('This curve sold out and its Uniswap v4 pool is not open yet. Pons usually opens it within a few dozen blocks. Try again in a minute.');
-  if (launch.phase === PHASE.pool) return planPonsPoolBuy(client, { launch: { ...launch, token }, amount, slip, from, deadline });
+  if (launch.phase === PHASE.pool) return planPonsPoolBuy(client, { launch, hook, amount, slip, from, deadline });
   if (launch.phase !== PHASE.curve) throw new Error('This launch is in a recovery state on Pons. Niroad will not draft a buy for it.');
   const curve = getAddress(launch.curve);
   const read = (functionName, args) => client.readContract({ address: curve, abi: ponsCurveAbi, functionName, args });
@@ -274,14 +291,14 @@ export async function planPonsBuy(client, { token, amount, slippagePercent, from
 }
 
 /** Buys a graduated Pons token in its Uniswap v4 pool through the Universal Router. */
-async function planPonsPoolBuy(client, { launch, amount, slip, from, deadline }) {
+async function planPonsPoolBuy(client, { launch, hook, amount, slip, from, deadline }) {
   const token = getAddress(launch.token);
   const ethPair = launch.pairToken === zeroAddress;
   const pay = ethPair ? 'ETH' : getAddress(launch.pairToken);
   const [payInfo, tokenInfo] = await Promise.all([assetInfo(client, pay), assetInfo(client, token)]);
   const amountIn = parseUnits(amount, payInfo.decimals);
   if (amountIn === 0n) throw new Error('amount must be more than zero.');
-  const key = ponsPoolKey(launch);
+  const key = ponsPoolKey(launch, hook);
   const zeroForOne = key.currency0 === getAddress(launch.pairToken);
   let out;
   try {

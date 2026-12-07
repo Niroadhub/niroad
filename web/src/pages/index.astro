@@ -198,7 +198,7 @@ import '../styles/paper.css';
       <div class="token__actions">
         {token.ponsUrl
           ? <a class="btn btn--sign" href={token.ponsUrl} rel="noopener" target="_blank">Buy on Pons</a>
-          : <button type="button" class="btn btn--sign" disabled>Buy on Pons, opens at launch</button>}
+          : !token.contract && <button type="button" class="btn btn--sign" disabled>Buy on Pons, opens at launch</button>}
         {chartUrl
           ? <a class="btn" href={chartUrl} rel="noopener" target="_blank">Token on the explorer</a>
           : <a class="btn" href="/token">How the launch works</a>}

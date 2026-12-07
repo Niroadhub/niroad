@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeFunctionData, erc20Abi, getAddress, parseEther, parseUnits, zeroAddress } from 'viem';
-import { NO_DEADLINE, PERMIT2_NO_EXPIRY, PONS, UNISWAP, UNISWAP_V4, decodeV4Buy, permit2Abi, planPonsBuy, planSwap, ponsCurveAbi, quotePonsBuy, routerAbi } from '../src/trade.js';
+import { NO_DEADLINE, PERMIT2_NO_EXPIRY, PONS, PONS_POOL_LAUNCH, UNISWAP, UNISWAP_V4, decodeV4Buy, permit2Abi, planPonsBuy, planSwap, ponsCurveAbi, quotePonsBuy, routerAbi } from '../src/trade.js';
 
 const WETH = getAddress('0x0bd7d308f8e1639fab988df18a8011f41eacad73');
 const NVDA = getAddress('0x3333333333333333333333333333333333333333');
@@ -20,8 +20,9 @@ function fakeClient({ quotes = {}, allowance = 0n, launch = {}, curve = {}, v4Ou
       if (functionName === 'decimals') return tokens[getAddress(address)][1];
       if (functionName === 'allowance') return getAddress(address) === UNISWAP_V4.permit2 ? permit2 : allowance;
       if (functionName === 'getLaunchedToken') {
-        assert.equal(address, PONS.factory);
-        return { exists: true, phase: 0, curve: CURVE, pairToken: zeroAddress, poolFee: 0, tickSpacing: 200, creatorTaxBps: 0, ...launch };
+        const { factory = PONS.factory, ...rest } = launch;
+        if (address !== factory) return { exists: false };
+        return { exists: true, phase: 0, curve: CURVE, pairToken: zeroAddress, poolFee: 0, tickSpacing: 200, creatorTaxBps: 0, ...rest };
       }
       const c = { readyToGraduate: false, getReserves: [parseEther('2'), parseUnits('900000000', 18)], sellableTokens: parseUnits('700000000', 18), feeBps: 100n, creatorTaxBps: 0n, currentSnipeTaxBps: 0n, ...curve };
       if (functionName in c) return c[functionName];
@@ -145,6 +146,14 @@ test('Pons buy after graduation goes through the Universal Router into the v4 po
   assert.equal(plan.quote.taxBps, 400);
 });
 
+test('Pons buy finds a launch from the pool launch factory and uses that factory\'s hook', async () => {
+  const launch = { factory: PONS_POOL_LAUNCH.factory, phase: 2, curve: zeroAddress, creatorTaxBps: 200 };
+  const plan = await planPonsBuy(fakeClient({ launch }), { token: MEME, amount: '0.01', from: ME });
+  assert.equal(plan.venue, 'pool');
+  assert.equal(plan.tx.to, UNISWAP_V4.universalRouter);
+  assert.equal(decodeV4Buy(plan.tx.data).poolKey.hooks, PONS_POOL_LAUNCH.hook);
+});
+
 test('Pons pool buy paid in a token asks for the Permit2 approvals it is missing', async () => {
   const plan = await planPonsBuy(fakeClient({ launch: { phase: 2, pairToken: USDG } }), { token: MEME, amount: '10', from: ME });
   assert.equal(plan.tx.valueWei, 0n);
@@ -162,6 +171,6 @@ test('Pons pool buy paid in a token asks for the Permit2 approvals it is missing
 
 test('Pons buy refuses a swept launch, unknown tokens and a sold-out curve', async () => {
   await assert.rejects(planPonsBuy(fakeClient({ launch: { phase: 1 } }), { token: MEME, amount: '1', from: ME }), /pool is not open yet/);
-  await assert.rejects(planPonsBuy(fakeClient({ launch: { exists: false } }), { token: MEME, amount: '1', from: ME }), /not launched by the current Pons v2 factory/);
+  await assert.rejects(planPonsBuy(fakeClient({ launch: { exists: false } }), { token: MEME, amount: '1', from: ME }), /not launched by a Pons factory Niroad knows/);
   await assert.rejects(planPonsBuy(fakeClient({ curve: { readyToGraduate: true } }), { token: MEME, amount: '1', from: ME }), /sold out/);
 });

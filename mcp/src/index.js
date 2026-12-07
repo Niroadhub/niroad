@@ -271,7 +271,7 @@ server.registerTool(
   {
     title: 'Draft a Pons buy',
     description:
-      'Drafts a buy of a Pons v2 launch, paying in its pair asset: ETH, or an ERC-20 such as a stock token. Before graduation it buys on the bonding curve; after graduation it buys in the token\'s Uniswap v4 pool through the Universal Router. Pons v3 and older stacks are refused. Returns one link, or more when approvals are needed first (an ERC-20 pair in the pool needs Permit2). Nothing is sent by this tool.',
+      'Drafts a buy of a Pons launch, paying in its pair asset: ETH, or an ERC-20 such as a stock token. Works for the Pons v2 factory and the newer factory that launches straight into a Uniswap v4 pool. On the bonding curve it buys from the curve; in a pool it buys through the Universal Router. Older Pons stacks are refused. Returns one link, or more when approvals are needed first (an ERC-20 pair in the pool needs Permit2). Nothing is sent by this tool.',
     inputSchema: {
       token: address.describe('The Pons launch token to buy'),
       amount: decimal.describe('How much of the pair asset to spend, in whole units, e.g. "0.02"'),
@@ -288,7 +288,7 @@ server.registerTool(
       const draft = buildDraft({ ...plan.tx, from: input.from, subject: input.token, note: input.note });
       const where = plan.venue === 'pool' ? 'the Uniswap v4 pool, after the Pons hook takes' : 'the curve, after';
       const extra = [
-        `Venue: ${plan.venue === 'pool' ? 'graduated, buying in its Uniswap v4 pool' : 'still on its Pons bonding curve'}.`,
+        `Venue: ${plan.venue === 'pool' ? 'its Uniswap v4 pool' : 'still on its Pons bonding curve'}.`,
         `Quote: ${plan.quote.out} ${plan.quote.symbol} from ${where} ${(plan.quote.taxBps / 100).toFixed(2)}% in fees and taxes. Minimum after slippage: ${plan.quote.min} ${plan.quote.symbol}.`,
       ];
       if (plan.quote.partial) extra.push('The curve has fewer tokens left than this buy would take. It fills what is left and refunds the rest.');

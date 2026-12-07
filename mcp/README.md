@@ -49,7 +49,7 @@ Configs written before the rename from Cosign still work: each setting is also r
 | `niroad_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note` |
 | `niroad_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note` |
 | `niroad_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`. Uniswap v3 SwapRouter02, mainnet only. |
-| `niroad_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`. Pons v2 launches: the bonding curve before graduation, the Uniswap v4 pool (Universal Router, Permit2 for token pairs) after. Mainnet only. |
+| `niroad_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`. Pons launches from the v2 factory or the newer factory that launches straight into a Uniswap v4 pool: the bonding curve while a token is on it, the v4 pool (Universal Router, Permit2 for token pairs) once it trades there. Mainnet only. |
 | `niroad_balance` | no | `address`, optional `token` |
 | `niroad_read_draft` | no | `link` |
 | `niroad_network` | no | none |
@@ -74,7 +74,7 @@ The server tests run it over stdio with the MCP SDK client: tool list, ETH trans
 
 ## Check against the chain
 
-`npm run check:chain` makes read-only calls to Robinhood Chain mainnet: the router, quoter and Pons factory exist, the router's WETH matches, and a 0.001 ETH swap simulates through the router. It also checks the Pons hook, Universal Router, v4 Quoter and Permit2 have code. Add `-- --pons <token>` to also simulate a buy of an ETH-paired Pons launch: on its curve, or in its v4 pool, where the quote, the buy and your balance run in one simulated block and must agree. It sends nothing. Every trade is an `eth_call` from a placeholder address with its balance overridden.
+`npm run check:chain` makes read-only calls to Robinhood Chain mainnet: the router, quoter and Pons factory exist, the router's WETH matches, and a 0.001 ETH swap simulates through the router. It also checks both Pons factories and their hooks, the Universal Router, v4 Quoter and Permit2 have code, and that the newer factory and its hook share the v2 factory's owner. Add `-- --pons <token>` to also simulate a buy of an ETH-paired Pons launch: on its curve, or in its v4 pool (graduated or launched there), where the quote, the buy and your balance run in one simulated block and must agree. It sends nothing. Every trade is an `eth_call` from a placeholder address with its balance overridden.
 
 Without `NIROAD_RPC_URL`, Niroad uses the official RPC and falls back to dRPC's public endpoint (`robinhood.drpc.org`) when the official one does not answer. To use your own RPC, put `NIROAD_RPC_URL=<url>` in `mcp/.env.local`. Git ignores that file. The script prints the RPC host, never the key.
 
@@ -83,6 +83,8 @@ Without `NIROAD_RPC_URL`, Niroad uses the official RPC and falls back to dRPC's 
 The RPC and explorer URLs in `src/network.js` come from public Robinhood Chain docs. Check them against docs.robinhood.com before you depend on them.
 
 Contract addresses in `src/trade.js`: SwapRouter02 and QuoterV2 from Uniswap's v3 deployment list for Robinhood Chain, and the Pons v2 launch factory, meme hook, Universal Router, v4 Quoter and Permit2 from the Pons developer docs (contracts page).
+
+The Pons pool launch factory (`0x134216dE473810945cD63d6c874e7a5c42E64ced`) and its hook (`0xB496109611aAFb4F4B3792fff19F7bc80e5D65Cc`) are not in the Pons docs yet. They come from the chain: $NIROAD was launched by that factory, the factory is an upgradeable proxy owned by the same 2-of-3 Safe as the v2 factory, and the hook names the factory and has that owner. `npm run check:chain` checks those links every run.
 
 ## License
 

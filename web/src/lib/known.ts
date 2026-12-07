@@ -9,6 +9,14 @@ export const UNISWAP = {
 };
 export const PONS_FACTORY = getAddress('0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e');
 export const PONS_HOOK = getAddress('0xe5e702641ea86f4ae6cc3cdaed2b886f976be044');
+// The factory that launches straight into a v4 pool, with no curve. Not in the Pons docs yet: an
+// upgradeable proxy owned by the same 2-of-3 Safe as the v2 factory, and its hook names it.
+export const PONS_POOL_LAUNCH_FACTORY = getAddress('0x134216de473810945cd63d6c874e7a5c42e64ced');
+export const PONS_POOL_LAUNCH_HOOK = getAddress('0xb496109611aafb4f4b3792fff19f7bc80e5d65cc');
+export const PONS_FACTORIES = [
+  { factory: PONS_FACTORY, hook: PONS_HOOK },
+  { factory: PONS_POOL_LAUNCH_FACTORY, hook: PONS_POOL_LAUNCH_HOOK },
+] as const;
 export const UNISWAP_V4 = {
   universalRouter: getAddress('0x8876789976decbfcbbbe364623c63652db8c0904'),
   quoter: getAddress('0xe202bb8dd524ee9c5e679e5b5809f7a373a982ef'),

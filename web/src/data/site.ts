@@ -47,10 +47,12 @@ export const token = {
   holderMin: null as string | null,
   // Launch settings from the Pons form. Each stays blank on the site until it is filled in here.
   pair: 'ETH' as string | null,
-  creatorBuy: null as string | null,
+  creatorBuy: '0.02 ETH for 11,701,141 NIROAD' as string | null,
   buyback: false as boolean | null,
   launchpad: 'Pons',
   launchpadDocs: 'https://pons-labs-llc.mintlify.site/protocol/bonding-curve',
+  // The Pons factory that launched it: newer than v2 and not in the Pons docs yet. Read from the chain.
+  factory: '0x134216dE473810945cD63d6c874e7a5c42E64ced',
   launchpadUrl: 'https://ponsfamily.com',
 };
 
@@ -72,7 +74,7 @@ export const tools = [
   },
   {
     name: 'niroad_draft_pons_buy',
-    does: 'Buys a Pons launch, on its bonding curve or, once graduated, in its Uniswap v4 pool. Paid in ETH or its stock-token pair.',
+    does: 'Buys a Pons launch, on its bonding curve or in its Uniswap v4 pool. Paid in ETH or its stock-token pair.',
     yousee: 'The curve or pool, confirmed on the Pons factory, the price after fees, and who receives the tokens.',
   },
   {
@@ -152,7 +154,7 @@ export const risks = [
   },
   {
     title: 'Pons launches are early-stage tokens.',
-    text: 'On the bonding curve every buy raises the price for the next one. After a launch graduates to its Uniswap v4 pool, the Pons fee and any creator tax come out of each buy. Most launches go to zero.',
+    text: 'On a bonding curve every buy raises the price for the next one. In a Uniswap v4 pool, the Pons fee and any creator tax come out of each buy. Most launches go to zero.',
   },
   {
     title: 'Anyone can make a token with any name.',

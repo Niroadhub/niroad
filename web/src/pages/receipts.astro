@@ -31,7 +31,7 @@ const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
           Niroad has no contract of its own, so there is nothing of ours to approve or upgrade. These are the contracts its
           drafts call, each checked for code at its address in the mainnet check below.
           {token.contract
-            ? <> The {site.ticker} token, made by the Pons factory, is at <a class="inline mono" href={`${explorer}/token/${token.contract}`} rel="noopener" target="_blank">{token.contract}</a>.</>
+            ? <> The {site.ticker} token, made by the Pons pool launch factory, is at <a class="inline mono" href={`${explorer}/token/${token.contract}`} rel="noopener" target="_blank">{token.contract}</a>.</>
             : <> The {site.ticker} token contract joins this list on launch day.</>}
         </p>
         <ul class="ruled contracts">

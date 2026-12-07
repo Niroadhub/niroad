@@ -7,11 +7,7 @@ import '../styles/paper.css';
 
 const live = Boolean(token.contract);
 const chartUrl = token.contract ? `${networks[4663].explorer}/token/${token.contract}` : null;
-const supply = [
-  ['71.4%', 'Sold on the bonding curve'],
-  ['20.4%', 'Seeds the Uniswap pool when the curve sells out'],
-  ['8.2%', 'Locked forever at that moment'],
-];
+const factoryUrl = `${networks[4663].explorer}/address/${token.factory}`;
 const record = [
   { dt: 'Pair', dd: token.pair },
   { dt: 'Creator fee', dd: token.creatorFee },
@@ -19,18 +15,18 @@ const record = [
   { dt: 'Buyback', dd: token.buyback === null ? null : token.buyback ? 'On' : 'Off' },
 ];
 ---
-<Base title="Token" description={`${site.ticker} on Robinhood Chain: the launch record, what holding it does and does not do, and how a Pons v2 launch works. Read before you buy.`}>
+<Base title="Token" description={`${site.ticker} on Robinhood Chain: the launch record, what holding it does and does not do, and how it launched on Pons. Read before you buy.`}>
   <section class="paper wrap grid" aria-labelledby="token-title">
     <div class="paper__intro">
       <h1 id="token-title" class="paper__title" data-split="lines" data-intro>{site.ticker}</h1>
       <p class="paper__lead">
-        The memecoin for people who think agents should draft and humans should sign. It launches on Pons, on
+        The memecoin for people who think agents should draft and humans should sign. It launched on Pons, on
         Robinhood Chain.
       </p>
       <div class="paper__row">
         {token.ponsUrl
           ? <a class="btn btn--sign" href={token.ponsUrl} rel="noopener" target="_blank">Buy on Pons</a>
-          : <button type="button" class="btn btn--sign" disabled>Buy on Pons, opens at launch</button>}
+          : !live && <button type="button" class="btn btn--sign" disabled>Buy on Pons, opens at launch</button>}
         {chartUrl && <a class="btn" href={chartUrl} rel="noopener" target="_blank">Token on the explorer</a>}
       </div>
       <p class="paper__foot">Niroad stays free to use, with or without the token. Nothing on this page is financial advice.</p>
@@ -46,7 +42,7 @@ const record = [
           <div class="field"><dt>Ticker</dt><dd class="mono">{site.ticker}</dd></div>
           <div class="field field--r"><dt>Status</dt><dd>{live ? 'Live' : 'Not launched'}</dd></div>
           <div class="field"><dt>Chain</dt><dd>Robinhood Chain</dd></div>
-          <div class="field field--r"><dt>Launchpad</dt><dd><a class="inline" href={token.launchpadUrl} rel="noopener" target="_blank">{token.launchpad} v2</a></dd></div>
+          <div class="field field--r"><dt>Launchpad</dt><dd><a class="inline" href={token.launchpadUrl} rel="noopener" target="_blank">{token.launchpad}</a></dd></div>
           <div class="field field--wide">
             <dt>Contract</dt>
             {token.contract
@@ -91,21 +87,20 @@ const record = [
 
       <article class="sheet" aria-labelledby="launch-title">
         <header class="sheet__head">
-          <h2 class="sheet__kind" id="launch-title">How a Pons v2 launch works</h2>
-          <a class="label inline" href={token.launchpadDocs} rel="noopener" target="_blank">Pons docs</a>
+          <h2 class="sheet__kind" id="launch-title">How {site.ticker} launched</h2>
+          <a class="label inline" href={factoryUrl} rel="noopener" target="_blank">Launch factory</a>
         </header>
-        <div class="sheet__part">
-          <h3 class="sheet__part-title">Where the 1,000,000,000 tokens go</h3>
-          <ul class="ruled supply">
-            {supply.map(([pct, what]) => <li><span class="supply__pct mono">{pct}</span><span>{what}</span></li>)}
-          </ul>
-        </div>
+        <p>
+          {site.ticker} skipped the bonding curve. Pons put the whole supply straight into a Uniswap v4 pool against ETH, so it
+          has traded in that pool from its first block and there is nothing to graduate. Everything below is read from Robinhood
+          Chain.
+        </p>
         <dl class="fields">
-          <div class="field field--wide"><dt>Price</dt><dd>Set by the curve itself, constant product with a virtual reserve of 1.68 ETH. Each buy moves it up, each sell moves it down.</dd></div>
-          <div class="field"><dt>Trading fee</dt><dd>1% on buys and sells, on the curve and in the pool</dd></div>
-          <div class="field field--r"><dt>Creator tax</dt><dd>Optional, fixed at launch, at most 10%</dd></div>
-          <div class="field field--wide"><dt>When the curve sells out</dt><dd>It graduates into a Uniswap pool. The pool's liquidity is locked permanently.</dd></div>
-          <div class="field field--wide"><dt>First seconds</dt><dd>Buys pay a large snipe tax. The creator and wallets they name can buy before anyone else without it.</dd></div>
+          <div class="field field--wide"><dt>Supply</dt><dd>1,000,000,000 {site.ticker}, all of it placed in the pool at launch. No wallet started with any.</dd></div>
+          <div class="field field--wide"><dt>Price</dt><dd>Set by the pool. Each buy moves it up, each sell moves it down.</dd></div>
+          <div class="field"><dt>Fee on a buy</dt><dd>3%: the 1% Pons fee and the 2% creator tax</dd></div>
+          <div class="field field--r"><dt>Pool position</dt><dd>Held by the Pons launch locker, not by the creator</dd></div>
+          <div class="field field--wide"><dt>Launch factory</dt><dd>A newer Pons factory than v2, not yet in the Pons docs. It is owned by the same 2-of-3 Safe as the v2 factory, and its owner can upgrade it.</dd></div>
         </dl>
       </article>
 
@@ -116,7 +111,7 @@ const record = [
         <ul class="checks">
           <li data-state="warn">It is a memecoin. It can lose all of its value.</li>
           <li data-state="warn">Names and tickers on Pons are not unique. Check the contract address against the record above.</li>
-          <li data-state="warn">Pons has published no audit report. Its contracts have owners with real powers.</li>
+          <li data-state="warn">Pons has published no audit report. Its contracts have owners with real powers, and the factory that launched {site.ticker} can be upgraded.</li>
           <li data-state="warn">A signed transaction cannot be reversed.</li>
         </ul>
         <p class="label">
@@ -130,6 +125,4 @@ const record = [
 
 <style>
   .token-contract { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-  .supply li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: baseline; }
-  .supply__pct { font-size: var(--t-m); letter-spacing: -0.02em; }
 </style>

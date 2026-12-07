@@ -4,7 +4,19 @@ export type Change = { commit: string | null; date: string; time?: string; title
 export const changelog: Change[] = [
   {
     commit: null,
+    date: '2026-12-08',
+    title: 'Buy $NIROAD through Niroad',
+    items: [
+      '$NIROAD came from a newer Pons factory that launches straight into a Uniswap v4 pool, with no bonding curve. niroad_draft_pons_buy now knows that factory too, so an agent can draft a $NIROAD buy.',
+      'The sign page confirms these pools on the new factory and checks they carry its hook.',
+      'The token page now says how $NIROAD actually launched: the whole supply in the pool from the first block, a 3% fee on each buy, and the creator buy at launch.',
+      'The receipts list the new factory and hook, and a fresh mainnet check that simulates a $NIROAD buy.',
+    ],
+  },
+  {
+    commit: '5991874',
     date: '2026-12-07',
+    time: '23:53',
     title: '$NIROAD is live',
     items: [
       'The $NIROAD contract, 0x9F3F9cbD3A2b8afc90C850CdAC541C9D24d472Cc, shows on the home page and the token page with a button to copy it.',

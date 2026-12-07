@@ -1,6 +1,7 @@
 // Evidence behind the trades Niroad drafts. Every number here comes from `npm run check:chain` in mcp/.
 const UNISWAP_DEPLOYMENTS = 'https://developers.uniswap.org/docs/protocols/v3/deployments/v3-robinhood-chain-deployments';
 const PONS_CONTRACTS = 'https://pons-labs-llc.mintlify.site/developers/contracts';
+const PONS_SAFE = 'https://robinhoodchain.blockscout.com/address/0x263ed295dAFaE1d9AAdD6E56c4B6F9f38eE019Dd';
 
 export const contracts = [
   {
@@ -34,6 +35,18 @@ export const contracts = [
     source: { label: 'Pons developer docs, contracts', href: PONS_CONTRACTS },
   },
   {
+    name: 'Pons pool launch factory',
+    address: '0x134216dE473810945cD63d6c874e7a5c42E64ced',
+    use: 'Launches tokens straight into a Uniswap v4 pool, $NIROAD among them. Niroad asks it for a launch the v2 factory does not know. It is an upgradeable proxy.',
+    source: { label: 'Not in the Pons docs yet. Read from the chain: its owner is the 2-of-3 Safe that owns the Pons v2 factory', href: PONS_SAFE },
+  },
+  {
+    name: 'Pons pool launch hook',
+    address: '0xB496109611aAFb4F4B3792fff19F7bc80e5D65Cc',
+    use: 'Every pool from the pool launch factory carries it. The hook names that factory and has the same owner.',
+    source: { label: 'Read from the chain: the pool opened in the $NIROAD launch transaction', href: 'https://robinhoodchain.blockscout.com/tx/0xe86499393dfe92b8d2d765858940822017981d950ed69fa4b8c81e1ba16049f8' },
+  },
+  {
     name: 'Uniswap Universal Router',
     address: '0x8876789976dEcBfCbBbe364623C63652db8C0904',
     use: 'Buys of graduated Pons tokens go through it, into the token\'s v4 pool.',
@@ -54,17 +67,27 @@ export const contracts = [
 ];
 
 export const lastCheck = {
-  block: '132319146',
-  at: '2026-12-07T14:24:49Z',
+  block: '132410288',
+  at: '2026-12-07T16:58:15Z',
   runs: [
     {
       title: 'Swap 0.001 ETH for PONS',
       detail: 'Uniswap v3, 0.3% pool',
-      block: '132319146',
+      block: '132410288',
       rows: [
-        ['Quote', '14.939877 PONS'],
-        ['Router returned', '14.939877 PONS'],
-        ['Minimum in the draft', '14.790478 PONS'],
+        ['Quote', '14.041830 PONS'],
+        ['Router returned', '14.041830 PONS'],
+        ['Minimum in the draft', '13.901412 PONS'],
+      ],
+    },
+    {
+      title: 'Buy 0.0005 ETH of $NIROAD',
+      detail: 'In its Uniswap v4 pool from the Pons pool launch factory, with that factory\'s hook. Quote and buy ran in the same simulated block.',
+      block: '132410288',
+      rows: [
+        ['Quote', '202,825.299020 NIROAD'],
+        ['Pool paid', '202,825.299020 NIROAD'],
+        ['Minimum in the draft', '200,797.046030 NIROAD'],
       ],
     },
     {
@@ -89,13 +112,14 @@ export const lastCheck = {
   ],
   passed: [
     'Chain id is 4663',
-    'SwapRouter02, QuoterV2, the Pons v2 factory and hook, the Universal Router, the v4 Quoter and Permit2 all have code at their addresses',
+    'SwapRouter02, QuoterV2, both Pons factories and their hooks, the Universal Router, the v4 Quoter and Permit2 all have code at their addresses',
+    'The pool launch factory and its hook have the same owner as the Pons v2 factory, and the hook names that factory',
     'SwapRouter02.WETH9() matches the WETH in the Pons docs',
     'A swap back to ETH asks for an approval first when the wallet has none',
   ],
 };
 
-export const tests = { count: 20, files: ['server.test.js', 'trade.test.js'] };
+export const tests = { count: 21, files: ['server.test.js', 'trade.test.js'] };
 
 // Real transactions signed through Niroad, added by hand: { hash, what, date }.
 export const transactions: { hash: string; what: string; date: string }[] = [];

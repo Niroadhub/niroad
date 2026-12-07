@@ -142,14 +142,16 @@ const linkShape = `{
           least you accept from your slippage. The swap goes to whoever signs. Drafts have no time limit: the minimum protects the price, however late you sign.
         </p>
         <p>
-          Pons buys go straight to the token's bonding curve, found through the Pons v2 launch factory at
-          <code>0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e</code>. The price uses the curve's own math, including its trading fee and
-          the creator tax. A launch paired with a stock token is paid in that token.
+          Pons buys start from the launch record. Niroad asks the Pons v2 launch factory at
+          <code>0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e</code>, then the newer factory at
+          <code>0x134216dE473810945cD63d6c874e7a5c42E64ced</code> that launches tokens straight into a Uniswap v4 pool. A token still on
+          its bonding curve is bought from the curve, priced with the curve's own math, including its trading fee and the creator
+          tax. A launch paired with a stock token is paid in that token.
         </p>
         <p>
-          Once a token graduates, the same tool buys it in its Uniswap v4 pool instead, through the Universal Router at
+          A token in its Uniswap v4 pool, graduated or launched there, is bought through the Universal Router at
           <code>0x8876789976dEcBfCbBbe364623C63652db8C0904</code>. Niroad builds the pool key from the launch record, checks it carries
-          the Pons hook, and prices the buy with the v4 Quoter, which includes the 1% Pons fee and any creator tax. The tokens go to
+          the hook of the factory that launched it, and prices the buy with the v4 Quoter, which includes the 1% Pons fee and any creator tax. The tokens go to
           whoever signs. While a sold-out curve waits for its pool, Niroad refuses and says to try again in a minute.
         </p>
         <p>
@@ -168,7 +170,7 @@ const linkShape = `{
           <li>It flags unlimited approvals and any call it cannot decode.</li>
           <li>Once you connect, it simulates the transaction from your address and estimates the network fee.</li>
           <li>For a swap, it confirms the Uniswap router, shows who receives the output, and puts a live quote next to the draft's minimum.</li>
-          <li>For a Pons buy, it confirms on the Pons factory that the contract is that token's bonding curve and re-prices the buy.</li>
+          <li>For a Pons buy, it confirms on the Pons factory that the contract is that token's bonding curve, or that the pool carries that factory's hook, and re-prices the buy.</li>
           <li>It refuses drafts for any chain other than Robinhood Chain and its testnet.</li>
         </ul>
         <p>It cannot tell you whether a contract is honest. A call it cannot decode is shown as a warning, and only you can decide whether you asked for it.</p>
