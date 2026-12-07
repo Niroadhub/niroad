@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/sheet.css';
+---
+<Base title="Page not found" description="This page does not exist. Go back to Cosign, or open a draft your agent made.">
+  <section class="nf wrap grid" aria-labelledby="nf-title">
+    <div class="nf__sheet sheet">
+      <header class="sheet__head">
+        <h1 class="sheet__kind" id="nf-title">Form 404</h1>
+        <p class="label">Page not found</p>
+      </header>
+      <dl class="fields">
+        <div class="field field--wide"><dt>Requested page</dt><dd class="mono" data-nf-path>This address</dd></div>
+        <div class="field field--wide"><dt>Status</dt><dd>Nothing was ever filed here. The link may be old or mistyped.</dd></div>
+      </dl>
+      <div class="sigline nf__void" aria-hidden="true"><p class="stamp stamp--void">Void</p></div>
+      <div class="nf__actions">
+        <a class="btn btn--sign" href="/">Back to Cosign</a>
+        <a class="btn" href="/sign">Open a draft</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { padding-block: clamp(3rem, 2rem + 5vw, 7rem) 0; }
+  .nf__sheet { grid-column: 3 / span 8; }
+  .nf__void { height: 5rem; }
+  .nf__void::after { display: none; }
+  .nf__void .stamp { left: 0; right: auto; font-size: var(--t-l); }
+  .nf__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  @media (max-width: 1023.98px) { .nf__sheet { grid-column: 1 / -1; } }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  onPage(() => {
+    const el = document.querySelector('[data-nf-path]');
+    if (el) el.textContent = location.pathname;
+  });
+</script>

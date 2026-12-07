@@ -1,0 +1,57 @@
+@font-face {
+  font-family: 'Hedvig';
+  src: url('/fonts/hedvig-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Host';
+  src: url('/fonts/host-var.woff2') format('woff2');
+  font-weight: 300 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fragment';
+  src: url('/fonts/fragment-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Safety-paper palette. Roles and reasons live in DESIGN.md. */
+  --c-bg: #e8eeea;
+  --c-paper: #f7f9f7;
+  --c-fg: #16213a;
+  --c-muted: #4a5752;
+  --c-line: rgb(22 33 58 / 0.18);
+  --c-line-strong: #4a5752;
+  --c-accent: #2c44c9;
+  --c-void: #a4231b;
+  --c-curtain: var(--c-paper);
+
+  --f-display: 'Hedvig', Georgia, serif;
+  --f-body: 'Host', system-ui, sans-serif;
+  --f-mono: 'Fragment', ui-monospace, monospace;
+
+  --t-mega: clamp(3.25rem, 1rem + 9.5vw, 11rem);
+  --t-xl: clamp(2.5rem, 1.3rem + 4.4vw, 5.5rem);
+  --t-l: clamp(1.625rem, 1.15rem + 1.9vw, 2.875rem);
+  --t-m: clamp(1.1875rem, 1.05rem + 0.55vw, 1.5rem);
+  --t-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+  --t-s: 0.875rem;
+  --t-xs: 0.8125rem;
+
+  --u: clamp(0.5rem, 0.35rem + 0.6vw, 1rem);
+  --gutter: clamp(1rem, 0.6rem + 1.6vw, 2.5rem);
+  --maxw: 92rem;
+
+  --radius: 2px;
+  --sheet-shadow: 0 1px 0 rgb(22 33 58 / 0.06), 0 18px 40px -24px rgb(22 33 58 / 0.35);
+
+  --z-content: 1;
+  --z-header: 50;
+  --z-curtain: 90;
+}

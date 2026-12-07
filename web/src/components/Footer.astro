@@ -1,0 +1,94 @@
+---
+import { site } from '../data/site';
+const year = new Date().getFullYear();
+// On /sign the page you would go to is this one, so the line points at the link field instead.
+const signHref = Astro.url.pathname.replace(/\/$/, '') === '/sign' ? '#draft-link' : '/sign';
+const external = [
+  site.github && { href: site.github, label: 'GitHub' },
+  site.x && { href: site.x, label: 'X' },
+].filter(Boolean) as { href: string; label: string }[];
+---
+<footer class="footer">
+  <div class="wrap">
+    <a href={signHref} class="footer__sign">
+      <span class="footer__sign-text">Sign here.</span>
+      <svg class="footer__stroke" viewBox="0 0 600 140" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
+        <path pathLength="1" d="M12 96 C 34 46, 70 18, 82 52 S 62 122, 98 102 S 140 40, 152 68 S 142 112, 172 98 C 192 88, 200 62, 216 64 C 234 66, 212 108, 238 102 C 264 96, 270 52, 292 54 C 314 56, 298 104, 324 100 C 352 96, 354 60, 374 62 C 394 64, 382 100, 406 98 C 432 96, 444 72, 472 74 C 500 76, 522 88, 588 70" />
+      </svg>
+      <span class="footer__rule" aria-hidden="true"></span>
+    </a>
+    <div class="footer__meta">
+      <ul class="footer__links">
+        <li><a class="ink-link" href="/docs">Docs</a></li>
+        <li><a class="ink-link" href="/sign">Sign a draft</a></li>
+        {external.map((l) => <li><a class="ink-link" href={l.href} rel="me noopener" target="_blank">{l.label}</a></li>)}
+      </ul>
+      <p class="footer__small">
+        Cosign is open-source software for Robinhood Chain. It is not affiliated with Robinhood Markets, Inc.{' '}
+        {site.ticker} is a memecoin. Nothing on this site is financial advice. {year}.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: clamp(6rem, 4rem + 8vw, 12rem);
+    padding-block: clamp(3rem, 2rem + 4vw, 6rem) var(--gutter);
+    border-top: 1px solid var(--c-line);
+  }
+  .footer__sign {
+    position: relative;
+    display: block;
+    padding-bottom: 0.25em;
+    font-family: var(--f-display);
+    font-size: var(--t-mega);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    margin-left: -0.04em;
+  }
+  .footer__rule {
+    display: block;
+    height: 1.5px;
+    background: var(--c-fg);
+    margin-top: 0.12em;
+  }
+  .footer__stroke {
+    position: absolute;
+    right: 0;
+    bottom: 0.08em;
+    width: 45%;
+    height: 0.85em;
+    fill: none;
+    stroke: var(--c-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .footer__stroke path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1); }
+  .footer__sign:hover .footer__stroke path,
+  .footer__sign:focus-visible .footer__stroke path { stroke-dashoffset: 0; }
+  .footer__sign:active .footer__sign-text { color: var(--c-accent); }
+  .footer__meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--gutter);
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  }
+  .footer__links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+    font-weight: 500;
+  }
+  .footer__links a { display: inline-flex; min-height: 44px; align-items: center; background-position: 0 calc(100% - 10px); }
+  .footer__small { font-size: var(--t-xs); color: var(--c-muted); max-width: 52ch; justify-self: end; }
+  @media (max-width: 767px) {
+    .footer__stroke { width: 55%; height: 0.55em; bottom: 0.14em; }
+    .footer__meta { grid-template-columns: 1fr; }
+    .footer__small { justify-self: start; }
+  }
+</style>

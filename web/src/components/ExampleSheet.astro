@@ -1,0 +1,36 @@
+---
+import Signature from './Signature.astro';
+---
+<article class="sheet example" aria-labelledby="example-title" data-example>
+  <header class="sheet__head">
+    <h2 class="sheet__kind" id="example-title">Draft</h2>
+    <p class="label">Example only. Not a real transaction.</p>
+  </header>
+
+  <section class="sheet__part" aria-label="Drafted by your agent">
+    <h3 class="sheet__part-title">Drafted by your agent</h3>
+    <dl class="fields">
+      <div class="field field--wide"><dt>Action</dt><dd class="big" data-reveal="ink" data-intro data-delay="0.35">Send 25 USDG</dd></div>
+      <div class="field"><dt>To</dt><dd class="mono" data-reveal="ink" data-intro data-delay="0.55">0x7a0c…d41e</dd></div>
+      <div class="field field--r"><dt>Network</dt><dd class="mono" data-reveal="ink" data-intro data-delay="0.7">Robinhood Chain</dd></div>
+      <div class="field field--wide"><dt>Note from the agent</dt><dd data-reveal="ink" data-intro data-delay="0.85">Your half of Friday's dinner, as you asked.</dd></div>
+    </dl>
+  </section>
+
+  <section class="sheet__part" aria-label="Checked by Cosign">
+    <h3 class="sheet__part-title">Checked by Cosign</h3>
+    <ul class="checks">
+      <li data-state="ok">The recipient is a wallet, not a contract.</li>
+      <li data-state="ok">The transfer simulates cleanly from your address.</li>
+    </ul>
+  </section>
+
+  <section class="sheet__sign" aria-label="Countersignature">
+    <p class="label">Countersigned by you</p>
+    <div class="sigline">
+      <span class="sigline__x" aria-hidden="true">×</span>
+      <Signature id="hero-sig" />
+      <p class="stamp" id="hero-stamp">Countersigned</p>
+    </div>
+  </section>
+</article>

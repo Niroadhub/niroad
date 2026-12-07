@@ -1,0 +1,76 @@
+---
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { href: '/docs', label: 'Docs' },
+  { href: '/sign', label: 'Sign a draft' },
+];
+---
+<header class="header">
+  <div class="wrap header__row">
+    <a href="/" class="wordmark" aria-label="Cosign home" aria-current={path === '/' ? 'page' : undefined}>
+      Cosign
+    </a>
+    <nav aria-label="Main">
+      <ul class="header__nav">
+        {links.map((l) => (
+          <li>
+            <a class="ink-link" href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: relative;
+    z-index: var(--z-header);
+    border-bottom: 1px solid var(--c-line);
+  }
+  .header__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+    gap: var(--gutter);
+  }
+  .wordmark {
+    font-family: var(--f-display);
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    position: relative;
+  }
+  /* The wordmark's underline is the signature line the whole site is about. */
+  .wordmark::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    height: 1.5px;
+    background: var(--c-accent);
+    transform: scaleX(0.28);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .wordmark:hover::after { transform: scaleX(1); }
+  .header__nav {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+    font-size: var(--t-s);
+    font-weight: 500;
+  }
+  .header__nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    background-position: 0 calc(100% - 10px);
+  }
+</style>

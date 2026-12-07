@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cosign-rh.netlify.app/sitemap-index.xml

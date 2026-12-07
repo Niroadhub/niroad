@@ -1,0 +1,136 @@
+/* The draft sheet: one component shared by the home example and the real sign page. */
+
+.sheet {
+  position: relative;
+  background: var(--c-paper);
+  box-shadow: var(--sheet-shadow);
+  padding: clamp(1.25rem, 0.9rem + 1.4vw, 2.25rem);
+  display: grid;
+  gap: clamp(1.25rem, 1rem + 1vw, 2rem);
+}
+.sheet__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.9rem;
+  border-bottom: 1.5px solid var(--c-fg);
+}
+.sheet__kind {
+  font-family: var(--f-display);
+  font-size: var(--t-l);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.sheet__part { display: grid; gap: 0.85rem; }
+.sheet__part-title {
+  font-size: var(--t-s);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--c-line);
+}
+.field {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.9rem 0.75rem 0;
+  border-bottom: 1px solid var(--c-line);
+  min-width: 0;
+}
+.field--r { padding-left: 0.9rem; border-left: 1px solid var(--c-line); }
+.field--wide { grid-column: 1 / -1; }
+.field dt { font-size: var(--t-xs); color: var(--c-muted); }
+.field dd {
+  font-size: var(--t-body);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.field dd.mono { font-size: 0.95em; }
+.field dd.big { font-family: var(--f-mono); font-size: var(--t-m); letter-spacing: -0.02em; }
+.field .hint { display: block; font-family: var(--f-body); font-size: var(--t-xs); color: var(--c-muted); margin-top: 0.15rem; }
+
+.checks { list-style: none; padding: 0; display: grid; gap: 0.5rem; font-size: var(--t-s); }
+.checks li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.5rem; align-items: start; }
+.checks li::before {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border: 1.5px solid var(--c-fg);
+  border-radius: 1px;
+}
+.checks li[data-state='ok']::before {
+  background: var(--c-fg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23f7f9f7' stroke-width='2'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+.checks li[data-state='warn'] { color: var(--c-void); font-weight: 560; }
+.checks li[data-state='warn']::before {
+  border-color: var(--c-void);
+  background: var(--c-void) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3.5v6M8 11.5v1.5' fill='none' stroke='%23f7f9f7' stroke-width='2'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+.checks li[data-state='pending']::before { border-style: dashed; }
+
+.sheet__sign { display: grid; gap: 0.5rem; padding-top: 0.5rem; }
+.sigline { position: relative; height: clamp(5.5rem, 4.5rem + 3vw, 7.5rem); }
+.sigline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.1rem;
+  height: 1.5px;
+  background: var(--c-fg);
+}
+.sigline__x {
+  position: absolute;
+  left: 0;
+  bottom: 1.35rem;
+  font-family: var(--f-display);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--c-muted);
+}
+.sig {
+  position: absolute;
+  left: 1.75rem;
+  bottom: 0.35rem;
+  height: 85%;
+  width: calc(92% - 1.75rem);
+  overflow: visible;
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sig path { vector-effect: non-scaling-stroke; }
+.sig[data-empty] path { stroke-dashoffset: 1; stroke-dasharray: 1; }
+
+.stamp {
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 0.35em 0.7em 0.3em;
+  border: 2.5px double currentColor;
+  border-radius: 3px;
+  font-family: var(--f-display);
+  font-size: clamp(1.1rem, 0.95rem + 0.6vw, 1.5rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--c-accent);
+  transform: rotate(-7deg);
+  background: rgb(247 249 247 / 0.7);
+}
+.stamp--void { color: var(--c-void); }
+.stamp[hidden] { display: none; }
+
+.sheet__foot { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; align-items: baseline; }
+
+@media (max-width: 520px) {
+  .fields { grid-template-columns: 1fr; }
+  .field--r { padding-left: 0; border-left: 0; }
+}

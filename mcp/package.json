@@ -1,0 +1,33 @@
+{
+  "name": "cosign-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets an AI agent draft Robinhood Chain transactions. It never holds a key and never signs: you review and sign every draft in your own wallet.",
+  "type": "module",
+  "bin": {
+    "cosign-mcp": "src/index.js"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "robinhood-chain",
+    "ai-agent",
+    "wallet",
+    "transactions"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "viem": "2.58.10",
+    "zod": "4.6.7"
+  }
+}

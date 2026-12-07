@@ -1,0 +1,238 @@
+---
+import Base from '../layouts/Base.astro';
+import CopyBlock from '../components/CopyBlock.astro';
+import { networks, mcpConfig, sourceConfig, site } from '../data/site';
+
+const published = site.npmPublished;
+const toc = [
+  { id: 'install', label: 'Install' },
+  { id: 'run-from-source', label: published ? 'Run from the repository' : 'After the npm release' },
+  { id: 'config', label: 'Settings' },
+  { id: 'tools', label: 'Tools' },
+  { id: 'links', label: 'Draft links' },
+  { id: 'checks', label: 'What the sign page checks' },
+  { id: 'network', label: 'Network details' },
+  { id: 'not-built', label: 'Not built yet' },
+];
+
+const claudeCode = `claude mcp add cosign -e COSIGN_MAX_ETH=0.1 -- npx -y ${site.npmPackage}`;
+const claudeCodeSource = `claude mcp add cosign -e COSIGN_MAX_ETH=0.1 -- node /absolute/path/to/cosign/mcp/src/index.js`;
+const fromSource = `git clone ${site.github || '<your-repo-url>'} cosign
+cd cosign/mcp
+npm install`;
+const fromSourceConfig = sourceConfig;
+const linkShape = `{
+  "v": 1,
+  "chainId": 4663,
+  "to": "0x…",
+  "value": "50000000000000000",
+  "data": "0x",
+  "note": "Your half of Friday's dinner, as you asked.",
+  "createdAt": 1765100000,
+  "expiresAt": 1765101800
+}`;
+---
+<Base title="Docs" description="Install the Cosign MCP server, set spending limits, and see exactly what an agent can draft and what the sign page checks before you sign on Robinhood Chain.">
+  <div class="docs wrap grid">
+    <nav class="docs__toc" aria-label="On this page">
+      <details open class="toc">
+        <summary class="toc__summary">On this page</summary>
+        <ul>
+          {toc.map((t) => <li><a class="ink-link" href={`#${t.id}`}>{t.label}</a></li>)}
+        </ul>
+      </details>
+      <script is:inline>
+        if (matchMedia('(max-width: 1023.98px)').matches) document.querySelector('.toc').open = false;
+      </script>
+    </nav>
+
+    <article class="docs__body prose">
+      <h1 class="docs__title" data-split="lines" data-intro>Docs</h1>
+      <p class="docs__lead">
+        Cosign has two parts: an MCP server your agent calls to write drafts, and the sign page where you read
+        and sign them. The server never sees a key. The sign page never sends anything without your wallet.
+      </p>
+
+      {published ? (
+        <>
+          <section id="install">
+            <h2>Install</h2>
+            <p>Add Cosign to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Node 20 or newer is required.</p>
+            <CopyBlock code={mcpConfig} label="MCP config" />
+            <p>With Claude Code, one command does the same:</p>
+            <CopyBlock code={claudeCode} label="Claude Code" />
+          </section>
+          <section id="run-from-source">
+            <h2>Run from the repository</h2>
+            <CopyBlock code={fromSource} label="Terminal" />
+            <p>Then point your client at the file directly. Use the full path; <code>~</code> is not expanded.</p>
+            <CopyBlock code={fromSourceConfig} label="MCP config, from source" />
+          </section>
+        </>
+      ) : (
+        <>
+          <section id="install">
+            <h2>Install</h2>
+            <p>Node 20 or newer is required. Until {site.npmPackage} is on npm, Cosign runs from a copy of the repository.</p>
+            <CopyBlock code={fromSource} label="Terminal" />
+            <p>Then add it to the MCP config of Claude Desktop, Cursor or any client that runs stdio servers. Use the full path to the file; <code>~</code> is not expanded.</p>
+            <CopyBlock code={fromSourceConfig} label="MCP config" />
+            <p>With Claude Code, one command does the same:</p>
+            <CopyBlock code={claudeCodeSource} label="Claude Code" />
+          </section>
+          <section id="run-from-source">
+            <h2>After the npm release</h2>
+            <p>Once {site.npmPackage} is published, the config gets shorter and there is nothing to clone:</p>
+            <CopyBlock code={mcpConfig} label="MCP config, from npm" />
+          </section>
+        </>
+      )}
+
+      <section id="config">
+        <h2>Settings</h2>
+        <p>Every setting is an environment variable in the <code>env</code> block of your MCP config.</p>
+        <table class="stack stack--config">
+          <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" data-label="Variable"><code>COSIGN_NETWORK</code></th><td data-label="Default"><code>mainnet</code></td><td data-label="What it does"><code>mainnet</code> or <code>testnet</code>. Start on testnet.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>COSIGN_MAX_ETH</code></th><td data-label="Default">no limit</td><td data-label="What it does">Refuses any draft that attaches more ETH than this. It does not limit token amounts.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>COSIGN_ALLOW_TO</code></th><td data-label="Default">anyone</td><td data-label="What it does">Comma-separated addresses. Transfers may only go to these, and calls may only target these contracts.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>COSIGN_RPC_URL</code></th><td data-label="Default">public RPC</td><td data-label="What it does">Your own Robinhood Chain RPC, if you have one.</td></tr>
+            <tr><th scope="row" data-label="Variable"><code>COSIGN_SIGN_URL</code></th><td data-label="Default"><code>{site.url}/sign</code></td><td data-label="What it does">Where draft links point. Change it if you host the sign page yourself.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="tools">
+        <h2>Tools</h2>
+        <dl class="tooldefs">
+          <div><dt><code>cosign_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.</dd></div>
+          <div><dt><code>cosign_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.</dd></div>
+          <div><dt><code>cosign_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.</dd></div>
+          <div><dt><code>cosign_read_draft</code></dt><dd>Decodes a Cosign link back into its fields.</dd></div>
+          <div><dt><code>cosign_network</code></dt><dd>Reports the network, RPC, sign page and your limits.</dd></div>
+        </dl>
+      </section>
+
+      <section id="links">
+        <h2>Draft links</h2>
+        <p>
+          A draft link is the sign page address followed by <code>#d=</code> and the draft as base64url JSON. Everything after
+          the <code>#</code> stays in your browser: it is never sent to the server that hosts the page. Anyone with the link can read
+          the draft, so treat it like an unsigned cheque.
+        </p>
+        <CopyBlock code={linkShape} label="Decoded draft" />
+      </section>
+
+      <section id="checks">
+        <h2>What the sign page checks</h2>
+        <ul>
+          <li>It decodes the call data itself. The action you read comes from the transaction, not from the agent's note.</li>
+          <li>For token transfers and approvals it reads the token's symbol and decimals from the contract.</li>
+          <li>It tells you whether the recipient is a wallet or a contract.</li>
+          <li>It flags unlimited approvals and any call it cannot decode.</li>
+          <li>Once you connect, it simulates the transaction from your address and estimates the network fee.</li>
+          <li>It refuses expired drafts and drafts for any chain other than Robinhood Chain and its testnet.</li>
+        </ul>
+        <p>It cannot tell you whether a contract is honest. A call it cannot decode is shown as a warning, and only you can decide whether you asked for it.</p>
+      </section>
+
+      <section id="network">
+        <h2>Network details</h2>
+        <table class="stack stack--network">
+          <thead><tr><th scope="col">Network</th><th scope="col">Chain id</th><th scope="col">RPC</th><th scope="col">Explorer</th></tr></thead>
+          <tbody>
+            {Object.values(networks).map((n) => (
+              <tr><th scope="row" data-label="Network">{n.name}</th><td data-label="Chain id"><code>{n.id}</code></td><td data-label="RPC"><code>{n.rpc}</code></td><td data-label="Explorer"><a class="inline" href={n.explorer} target="_blank" rel="noopener">{n.explorer.replace('https://', '')}</a></td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section id="not-built">
+        <h2>Not built yet</h2>
+        <p>
+          Dedicated tools for swaps and for buying tokens on Pons. They need router addresses checked against the chain first.
+          Until then an agent can still draft those calls with <code>cosign_draft_call</code>, and the sign page will mark them as
+          calls it cannot read.
+        </p>
+      </section>
+    </article>
+  </div>
+</Base>
+
+<script>
+  import { onPage } from '../engine';
+  onPage(() => {
+    const toc = document.querySelector<HTMLDetailsElement>('.toc');
+    if (!toc) return;
+    const mq = matchMedia('(max-width: 1023.98px)');
+    const sync = () => { toc.open = !mq.matches; };
+    mq.addEventListener('change', sync);
+    const links = new Map([...toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].map((a) => [a.hash.slice(1), a]));
+    const sections = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    let frame = 0;
+    const mark = () => {
+      frame = 0;
+      const line = innerHeight * 0.3;
+      const current = sections.filter((el) => el.getBoundingClientRect().top <= line).pop() ?? sections[0];
+      links.forEach((a, id) => (id === current?.id ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(mark); };
+    addEventListener('scroll', onScroll, { passive: true });
+    mark();
+    return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); mq.removeEventListener('change', sync); };
+  });
+</script>
+
+<style>
+  .docs { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) 0; align-items: start; row-gap: 1.5rem; }
+  .docs__toc { grid-column: 1 / span 3; position: sticky; top: 1.5rem; }
+  .toc ul { list-style: none; padding: 0; display: grid; gap: 0.1rem; margin-top: 0.5rem; }
+  .toc a { display: inline-flex; min-height: 40px; align-items: center; font-size: var(--t-s); background-position: 0 calc(100% - 8px); }
+  .toc__summary { font-size: var(--t-xs); color: var(--c-muted); min-height: 44px; display: flex; align-items: center; list-style: none; }
+  .toc__summary::-webkit-details-marker { display: none; }
+  .toc__summary::after { content: '+'; font-family: var(--f-mono); margin-left: 0.5rem; display: none; }
+  .toc[open] .toc__summary::after { content: '−'; }
+  .toc a[aria-current='location'] { background-size: 100% 1.5px; font-weight: 560; }
+  .toc a[aria-current='location']:hover { background-size: 100% 3px; color: var(--c-accent); }
+
+  .docs__body { grid-column: 5 / span 7; min-width: 0; }
+  .docs__title { font-family: var(--f-display); font-size: var(--t-xl); line-height: 0.98; letter-spacing: -0.035em; margin-left: -0.04em; }
+  .docs__lead { font-size: var(--t-m); line-height: 1.45; margin-top: 1.25rem; max-width: 40ch; }
+  .docs__body section { padding-top: clamp(3rem, 2rem + 3vw, 5rem); display: grid; gap: 1rem; scroll-margin-top: 1rem; }
+  .docs__body h2 { font-family: var(--f-display); font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.025em; }
+  .docs__body p, .docs__body li { max-width: 64ch; }
+  .docs__body ul { padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+  .docs__body code { font-size: 0.88em; background: rgb(22 33 58 / 0.07); padding: 0.05em 0.3em; border-radius: var(--radius); overflow-wrap: anywhere; }
+  .docs__body table code { overflow-wrap: normal; white-space: nowrap; }
+  .docs__body :global(.copyblock code) { background: none; padding: 0; }
+  .callout { border-left: 2px solid var(--c-void); padding-left: 1rem; color: var(--c-fg); }
+
+  .docs__body table { width: 100%; border-collapse: collapse; font-size: var(--t-s); display: block; overflow-x: auto; }
+  .docs__body th, .docs__body td { text-align: left; vertical-align: top; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--c-line); }
+  .docs__body thead th { font-weight: 500; color: var(--c-muted); font-size: var(--t-xs); border-bottom: 1.5px solid var(--c-fg); }
+  .docs__body tbody th { font-weight: 400; }
+  .stack--config tbody th { width: 1%; white-space: nowrap; }
+  .stack--config td:nth-child(2) { white-space: nowrap; }
+  .docs__body thead th { white-space: nowrap; }
+  .tooldefs { display: grid; border-top: 1px solid var(--c-line); }
+  .tooldefs div { padding-block: 1rem; border-bottom: 1px solid var(--c-line); display: grid; gap: 0.35rem; }
+  .tooldefs dt code { background: none; padding: 0; font-size: var(--t-body); }
+
+  @media (max-width: 767px) {
+    .docs__body table.stack, .stack tbody, .stack tr { display: block; }
+    .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .stack tr { padding-block: 0.6rem; border-bottom: 1px solid var(--c-line); }
+    .docs__body .stack th, .docs__body .stack td { display: block; padding: 0.35rem 0; border: 0; width: auto; white-space: normal; }
+    .stack th::before, .stack td::before { content: attr(data-label); display: block; font-size: var(--t-xs); color: var(--c-muted); font-weight: 400; margin-bottom: 0.1rem; }
+    .stack td code, .stack th code { white-space: normal; overflow-wrap: anywhere; }
+  }
+  @media (max-width: 1023.98px) {
+    .docs__toc { grid-column: 1 / -1; position: static; border-bottom: 1px solid var(--c-line); }
+    .docs__body { grid-column: 1 / -1; }
+    .toc:not([open]) { padding-bottom: 0; }
+    .toc__summary { cursor: pointer; }
+    .toc__summary::after { display: inline; }
+  }
+</style>

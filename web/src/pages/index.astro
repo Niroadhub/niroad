@@ -1,0 +1,222 @@
+---
+import Base from '../layouts/Base.astro';
+import ExampleSheet from '../components/ExampleSheet.astro';
+import CopyBlock from '../components/CopyBlock.astro';
+import { site, tools, clauses, token, installConfig } from '../data/site';
+import '../styles/sheet.css';
+---
+<Base>
+  <section class="hero" data-hero aria-labelledby="hero-title">
+    <div class="wrap grid hero__grid">
+      <div class="hero__copy">
+        <h1 id="hero-title" class="hero__title" data-split="lines" data-intro>Your agent drafts. You sign.</h1>
+        <p class="hero__lead">
+          Cosign is an MCP server for Robinhood Chain. Claude, Cursor or any MCP client can prepare a
+          transfer or a contract call. Only you can send it, from your own wallet, after reading it in plain words.
+        </p>
+        <div class="hero__actions" data-reveal="fade" data-intro data-delay="0.45">
+          <a class="btn btn--sign" href="#install">Install the MCP server</a>
+          <a class="btn" href="/sign">Open a draft</a>
+        </div>
+      </div>
+      <div class="hero__sheet">
+        <ExampleSheet />
+      </div>
+    </div>
+  </section>
+
+  <section class="statement wrap" aria-label="Why Cosign exists">
+    <p class="statement__text" data-split="lines">
+      Stock tokens on Robinhood Chain trade around the clock, and agents are starting to trade them.
+      Handing an agent your private key is the fastest way to lose a wallet. With Cosign, the agent
+      writes the transaction and your wallet stays the only thing that can send it.
+    </p>
+  </section>
+
+  <section class="tools wrap" aria-labelledby="tools-title">
+    <div class="tools__head">
+      <h2 id="tools-title" class="section-title" data-split="lines">What your agent can draft</h2>
+      <p class="tools__intro">Five tools. Two write drafts, three only read. None of them can send anything.</p>
+    </div>
+    <table class="tools__table">
+      <thead>
+        <tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">What you check before signing</th></tr>
+      </thead>
+      <tbody>
+        {tools.map((t) => (
+          <tr data-reveal="ink">
+            <th scope="row" class="mono">{t.name}</th>
+            <td>{t.does}</td>
+            <td class="tools__see">{t.yousee}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="install wrap grid" id="install" aria-labelledby="install-title">
+    <div class="install__copy">
+      <h2 id="install-title" class="section-title" data-split="lines">Install it in one config block</h2>
+      <ol class="install__steps">
+        <li>
+          <h3>Add Cosign to your MCP client</h3>
+          <p>{site.npmPublished ? 'Paste' : 'Clone the repository, then paste'} the block into Claude Desktop, Claude Code, Cursor or any client that runs MCP servers over stdio.</p>
+        </li>
+        <li>
+          <h3>Ask for a transaction in your own words</h3>
+          <p>For example: send 20 USDG to my sister's wallet. The agent replies with a Cosign link.</p>
+        </li>
+        <li>
+          <h3>Open the link and sign it yourself</h3>
+          <p>Read what Cosign decoded from the chain, then approve it in your wallet. Or discard it.</p>
+        </li>
+      </ol>
+    </div>
+    <div class="install__code" data-reveal="ink">
+      <CopyBlock code={installConfig} label="MCP config" />
+      <p class="install__note label">
+        {site.npmPublished
+          ? 'COSIGN_MAX_ETH caps the ETH in any single draft.'
+          : <>Not on npm yet, so this runs from a copy of the repository. <a class="inline" href="/docs#install">The docs have the two commands</a>. COSIGN_MAX_ETH caps the ETH in any single draft.</>}
+      </p>
+    </div>
+  </section>
+
+  <section class="clauses wrap" aria-labelledby="clauses-title">
+    <h2 id="clauses-title" class="section-title" data-split="lines">What Cosign will never do</h2>
+    <ol class="clauses__list">
+      {clauses.map((c, i) => (
+        <li class="clause" data-reveal="ink">
+          <span class="clause__num" aria-hidden="true">§{i + 1}</span>
+          <h3 class="clause__title">{c.title}</h3>
+          <p class="clause__text">{c.text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="token wrap grid" aria-labelledby="token-title">
+    <h2 id="token-title" class="token__title" data-split="lines">{site.ticker}</h2>
+    <div class="token__body">
+      <dl class="token__facts">
+        <div><dt>Status</dt><dd>Not launched yet</dd></div>
+        <div><dt>Launchpad</dt><dd><a class="inline" href={token.launchpadUrl} rel="noopener" target="_blank">{token.launchpad}</a>, on Robinhood Chain</dd></div>
+        {token.contract && <div><dt>Contract</dt><dd class="mono">{token.contract}</dd></div>}
+      </dl>
+      <p>Cosign stays free to use, with or without the token. If holder perks come, they will be listed here before they go live.</p>
+      <p class="label">{site.ticker} is a memecoin. It gives you no share of anything and it can go to zero.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { border-bottom: 1px solid var(--c-line); }
+  .hero__grid {
+    min-height: calc(100svh - 65px);
+    align-items: center;
+    row-gap: clamp(2rem, 1.5rem + 3vw, 4rem);
+    padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  }
+  .hero__copy { grid-column: 1 / span 5; display: grid; gap: clamp(1.25rem, 1rem + 1vw, 2rem); }
+  .hero__title {
+    font-family: var(--f-display);
+    font-size: var(--t-xl);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    margin-left: -0.04em;
+  }
+  .hero__lead { max-width: 36ch; font-size: var(--t-m); line-height: 1.45; color: var(--c-fg); }
+  .hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .hero__sheet { grid-column: 7 / span 6; }
+
+  .statement { padding-block: clamp(6rem, 4rem + 8vw, 12rem); }
+  .statement__text {
+    font-family: var(--f-display);
+    font-size: var(--t-l);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    max-width: 30ch;
+    margin-left: calc((100% - var(--gutter) * 11) / 12 + var(--gutter));
+  }
+
+  .section-title {
+    font-family: var(--f-display);
+    font-size: var(--t-l);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  .tools { padding-bottom: clamp(5rem, 3rem + 6vw, 9rem); }
+  .tools__head { display: flex; justify-content: space-between; align-items: end; gap: var(--gutter); flex-wrap: wrap; margin-bottom: clamp(1.5rem, 1rem + 2vw, 3rem); }
+  .tools__intro { max-width: 34ch; color: var(--c-muted); }
+  .tools__table { width: 100%; border-collapse: collapse; text-align: left; }
+  .tools__table thead th { font-size: var(--t-xs); font-weight: 500; color: var(--c-muted); padding: 0 1rem 0.75rem 0; border-bottom: 1.5px solid var(--c-fg); }
+  .tools__table tbody th, .tools__table td { padding: 1.15rem 1rem 1.15rem 0; border-bottom: 1px solid var(--c-line); vertical-align: top; }
+  .tools__table tbody th { font-weight: 400; font-size: var(--t-s); width: 30%; white-space: nowrap; }
+  .tools__table td { width: 35%; }
+  .tools__see { color: var(--c-muted); }
+
+  .install { padding-bottom: clamp(6rem, 4rem + 8vw, 11rem); align-items: start; row-gap: 2.5rem; }
+  .install__copy { grid-column: 1 / span 5; display: grid; gap: 2rem; }
+  .install__steps { padding: 0; list-style: none; counter-reset: step; display: grid; gap: 1.5rem; }
+  .install__steps li { counter-increment: step; display: grid; grid-template-columns: 2.25rem 1fr; column-gap: 0.75rem; }
+  .install__steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    font-family: var(--f-display);
+    font-size: 1.75rem;
+    line-height: 1;
+    color: var(--c-accent);
+  }
+  .install__steps h3 { font-weight: 600; font-size: var(--t-body); line-height: 1.3; }
+  .install__steps p { color: var(--c-muted); max-width: 44ch; }
+  .install__code { grid-column: 7 / span 6; margin-top: clamp(0rem, -2rem + 6vw, 4.5rem); display: grid; gap: 0.75rem; }
+  .install__note { max-width: 56ch; }
+
+  .clauses { padding-bottom: clamp(6rem, 4rem + 8vw, 11rem); }
+  .clauses__list { list-style: none; padding: 0; margin-top: clamp(1.5rem, 1rem + 2vw, 3rem); border-top: 1.5px solid var(--c-fg); }
+  .clause {
+    display: grid;
+    grid-template-columns: minmax(3.5rem, 1fr) minmax(0, 4fr) minmax(0, 5fr);
+    gap: var(--gutter);
+    padding-block: clamp(1.25rem, 1rem + 1vw, 2rem);
+    border-bottom: 1px solid var(--c-line);
+    align-items: baseline;
+  }
+  .clause__num { font-family: var(--f-display); font-size: var(--t-m); color: var(--c-muted); }
+  .clause__title { font-family: var(--f-display); font-size: var(--t-m); line-height: 1.2; letter-spacing: -0.01em; }
+  .clause__text { color: var(--c-muted); max-width: 50ch; }
+
+  .token { align-items: start; row-gap: 1.5rem; }
+  .token__title {
+    grid-column: 1 / span 6;
+    font-family: var(--f-display);
+    font-size: var(--t-xl);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    margin-left: -0.04em;
+  }
+  .token__body { grid-column: 7 / span 5; display: grid; gap: 1.25rem; padding-top: 0.75rem; }
+  .token__facts { display: grid; border-top: 1px solid var(--c-line); }
+  .token__facts div { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid var(--c-line); }
+  .token__facts dt { font-size: var(--t-xs); color: var(--c-muted); padding-top: 0.2rem; }
+
+  @media (max-width: 1023.98px) {
+    .hero__copy, .hero__sheet { grid-column: 1 / -1; }
+    .hero__grid { min-height: 0; }
+    .hero__lead { max-width: 46ch; }
+    .install__copy, .install__code { grid-column: 1 / -1; }
+    .install__code { margin-top: 0; }
+    .token__title, .token__body { grid-column: 1 / -1; }
+  }
+  @media (max-width: 767px) {
+    .statement__text { margin-left: 0; }
+    .tools__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .tools__table, .tools__table tbody, .tools__table tr, .tools__table th, .tools__table td { display: block; width: auto; }
+    .tools__table tr { padding-block: 1rem; border-bottom: 1px solid var(--c-line); }
+    .tools__table tbody th, .tools__table td { border: 0; padding: 0.15rem 0; white-space: normal; }
+    .tools__table tbody th { width: auto; white-space: nowrap; font-size: 0.875rem; margin-bottom: 0.35rem; }
+    .clause { grid-template-columns: 2.75rem 1fr; row-gap: 0.4rem; }
+    .clause__text { grid-column: 2; }
+  }
+</style>

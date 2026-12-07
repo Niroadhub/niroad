@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+import Signature from '../components/Signature.astro';
+import '../styles/sheet.css';
+---
+<Base title="Sign a draft" description="Open a draft your agent made with Cosign, read it in plain words, check it against Robinhood Chain, and sign it in your own wallet.">
+  <section class="signpage wrap grid" aria-labelledby="sign-title">
+    <div class="signpage__intro">
+      <h1 id="sign-title" class="signpage__title" data-split="lines" data-intro>Read it. Then sign it.</h1>
+      <p class="signpage__lead">
+        Cosign reads the draft from the link itself and checks it against the chain. Nothing is sent until you
+        approve it in your wallet.
+      </p>
+      <p class="label">Your draft never leaves this browser tab. It lives in the part of the link after the #.</p>
+    </div>
+
+    <div class="signpage__main">
+      <div data-view="empty" class="sheet emptysheet">
+        <header class="sheet__head">
+          <h2 class="sheet__kind">No draft open</h2>
+        </header>
+        <form class="pasteform" data-paste-form novalidate>
+          <label for="draft-link" class="pasteform__label">Paste the link your agent gave you</label>
+          <input id="draft-link" name="link" class="pasteform__input mono" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/sign#d=…" aria-describedby="paste-error" />
+          <p id="paste-error" class="pasteform__error" role="alert" data-paste-error></p>
+          <div class="pasteform__actions">
+            <button type="submit" class="btn btn--sign">Open draft</button>
+            <button type="button" class="btn" data-example>Load a testnet example</button>
+          </div>
+        </form>
+        <p class="label">The example sends 0.0001 testnet ETH to a burn address. Testnet ETH has no value.</p>
+        <div class="sheet__sign emptysheet__sign" aria-hidden="true">
+          <p class="label">Countersigned by you</p>
+          <div class="sigline"><span class="sigline__x">×</span></div>
+        </div>
+      </div>
+
+      <div data-view="error" class="sheet" hidden>
+        <header class="sheet__head">
+          <h2 class="sheet__kind">This draft can't be signed</h2>
+        </header>
+        <p data-error-text></p>
+        <div class="sigline sigline--void" aria-hidden="true"><p class="stamp stamp--void">Void</p></div>
+        <div><button type="button" class="btn" data-reset>Paste another link</button></div>
+      </div>
+
+      <article data-view="draft" class="sheet" aria-labelledby="draft-title" hidden>
+        <header class="sheet__head">
+          <h2 class="sheet__kind" id="draft-title">Draft</h2>
+          <p class="label" data-expiry></p>
+        </header>
+
+        <section class="sheet__part" aria-label="Drafted by your agent">
+          <h3 class="sheet__part-title">Drafted by your agent</h3>
+          <dl class="fields">
+            <div class="field field--wide"><dt>Action</dt><dd class="big" data-f="action"></dd></div>
+            <div class="field field--wide"><dt data-f="counterparty-label">To</dt><dd class="mono" data-f="counterparty"></dd></div>
+            <div class="field"><dt>Amount</dt><dd class="mono" data-f="amount"></dd></div>
+            <div class="field field--r"><dt>Network</dt><dd class="mono" data-f="network"></dd></div>
+            <div class="field field--wide" data-f="note-row" hidden>
+              <dt>Note from the agent</dt>
+              <dd><span data-f="note"></span><span class="hint">Written by the agent. Cosign does not verify it.</span></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="sheet__part" aria-label="Checked by Cosign" aria-live="polite">
+          <h3 class="sheet__part-title">Checked by Cosign</h3>
+          <ul class="checks" data-checks>
+            <li data-state="pending">Reading Robinhood Chain…</li>
+          </ul>
+        </section>
+
+        <details class="raw">
+          <summary>Raw transaction</summary>
+          <dl class="raw__list">
+            <div><dt>to</dt><dd class="mono" data-f="raw-to"></dd></div>
+            <div><dt>value (wei)</dt><dd class="mono" data-f="raw-value"></dd></div>
+            <div><dt>data</dt><dd class="mono" data-f="raw-data"></dd></div>
+            <div><dt>chain id</dt><dd class="mono" data-f="raw-chain"></dd></div>
+          </dl>
+        </details>
+
+        <section class="sheet__sign" aria-label="Countersignature">
+          <p class="label">Countersigned by you</p>
+          <div class="sigline">
+            <span class="sigline__x" aria-hidden="true">×</span>
+            <Signature id="draft-sig" empty />
+            <p class="stamp" data-stamp hidden>Countersigned</p>
+          </div>
+          <p class="mono signer" data-signer>Not connected</p>
+          <div class="signactions">
+            <button type="button" class="btn btn--sign" data-connect>Connect wallet</button>
+            <button type="button" class="btn btn--sign" data-sign hidden>Sign in wallet</button>
+            <button type="button" class="btn" data-discard>Discard draft</button>
+          </div>
+          <p class="signstatus" role="status" data-status></p>
+        </section>
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .signpage { padding-block: clamp(2.5rem, 1.5rem + 4vw, 5rem) clamp(4rem, 3rem + 4vw, 7rem); row-gap: 2rem; align-items: start; }
+  .signpage__intro { grid-column: 1 / span 4; display: grid; gap: 1.25rem; position: sticky; top: 2rem; }
+  .signpage__title { font-family: var(--f-display); font-size: var(--t-xl); line-height: 0.98; letter-spacing: -0.035em; margin-left: -0.04em; }
+  .signpage__lead { max-width: 36ch; }
+  .signpage__main { grid-column: 6 / span 7; }
+
+  .emptysheet__sign .sigline { opacity: 0.45; }
+  .emptysheet__sign .sigline { height: 4.5rem; }
+  .pasteform { display: grid; gap: 0.6rem; }
+  .pasteform__label { font-weight: 560; }
+  .pasteform__input {
+    width: 100%;
+    min-height: 52px;
+    padding: 0.75rem 0.9rem;
+    background: #fff;
+    border: 1.5px solid var(--c-line-strong);
+    border-radius: var(--radius);
+    font-size: max(16px, var(--t-s));
+  }
+  .pasteform__input:hover { border-color: var(--c-fg); }
+  .pasteform__input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; border-color: var(--c-accent); }
+  .pasteform__input[aria-invalid='true'] { border-color: var(--c-void); }
+  .pasteform__error { color: var(--c-void); font-size: var(--t-s); font-weight: 560; min-height: 1.4em; }
+  .pasteform__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  .sigline--void { height: 4.5rem; }
+  .sigline--void::after { display: none; }
+  .sigline--void .stamp { left: 0; right: auto; }
+
+  .raw { border-top: 1px solid var(--c-line); padding-top: 0.75rem; }
+  .raw summary { font-size: var(--t-s); font-weight: 560; min-height: 44px; display: flex; align-items: center; width: fit-content; }
+  .raw summary { list-style: none; gap: 0.5rem; }
+  .raw summary::-webkit-details-marker { display: none; }
+  .raw summary::before { content: '+'; font-family: var(--f-mono); width: 1ch; transition: transform 0.2s; }
+  .raw[open] summary::before { content: '−'; }
+  .raw summary:hover { color: var(--c-accent); text-decoration: underline; text-underline-offset: 0.2em; }
+  .raw__list { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+  .raw__list div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.75rem; }
+  .raw__list dt { font-size: var(--t-xs); color: var(--c-muted); padding-top: 0.15rem; }
+  .raw__list dd { font-size: var(--t-xs); overflow-wrap: anywhere; }
+
+  .signer { font-size: var(--t-xs); color: var(--c-muted); overflow-wrap: anywhere; }
+  .signactions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+  .signstatus { font-size: var(--t-s); min-height: 1.5em; overflow-wrap: anywhere; }
+  .signstatus[data-tone='warn'] { color: var(--c-void); font-weight: 560; }
+
+  @media (max-width: 1023.98px) {
+    .signpage__intro, .signpage__main { grid-column: 1 / -1; }
+    .signpage__intro { position: static; }
+  }
+  @media (max-width: 520px) {
+    .raw__list div { grid-template-columns: 1fr; gap: 0.1rem; }
+  }
+</style>
+
+<script>
+  import { onPage } from '../engine';
+  import { mountSignPage } from '../lib/signpage';
+  onPage(() => mountSignPage());
+</script>

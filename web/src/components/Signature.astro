@@ -1,0 +1,15 @@
+---
+// An abstract hand-written stroke, not anyone's real signature.
+interface Props {
+  id?: string;
+  empty?: boolean;
+}
+const { id, empty = false } = Astro.props;
+---
+<svg class="sig" id={id} viewBox="0 0 600 140" preserveAspectRatio="xMinYMax meet" aria-hidden="true" data-empty={empty ? '' : undefined}>
+  <path
+    pathLength="1"
+    d="M12 96 C 34 46, 70 18, 82 52 S 62 122, 98 102 S 140 40, 152 68 S 142 112, 172 98 C 192 88, 200 62, 216 64 C 234 66, 212 108, 238 102 C 264 96, 270 52, 292 54 C 314 56, 298 104, 324 100 C 352 96, 354 60, 374 62 C 394 64, 382 100, 406 98 C 432 96, 444 72, 472 74 C 500 76, 522 88, 588 70"
+  />
+  <path pathLength="1" d="M44 120 C 190 112, 380 122, 560 110" />
+</svg>
