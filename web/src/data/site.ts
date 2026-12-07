@@ -39,7 +39,7 @@ export type NetworkId = keyof typeof networks;
 export const token = {
   contract: '0x9F3F9cbD3A2b8afc90C850CdAC541C9D24d472Cc' as string | null,
   // The token's own page on Pons, once it exists. The Buy button stays disabled until then.
-  ponsUrl: null as string | null,
+  ponsUrl: 'https://ponsfamily.com/launchpad/0x9f3f9cbd3a2b8afc90c850cdac541c9d24d472cc' as string | null,
   // Creator fee as set in the Pons form, e.g. '1%'. Shown only when filled in.
   creatorFee: '2%' as string | null,
   // Least $NIROAD a wallet holds to use the desk, as a decimal string, e.g. '100000'. While null, or

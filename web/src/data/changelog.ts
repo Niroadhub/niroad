@@ -5,6 +5,13 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-08',
+    title: 'Buy on Pons',
+    items: ['The Buy on Pons button on the home page and the token page opens the $NIROAD page on Pons.'],
+  },
+  {
+    commit: 'e2a2764',
+    date: '2026-12-08',
+    time: '00:04',
     title: 'Buy $NIROAD through Niroad',
     items: [
       '$NIROAD came from a newer Pons factory that launches straight into a Uniswap v4 pool, with no bonding curve. niroad_draft_pons_buy now knows that factory too, so an agent can draft a $NIROAD buy.',
