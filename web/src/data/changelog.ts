@@ -5,13 +5,20 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Niroad is on X',
+    items: ['The X icon in the header and footer opens x.com/niroadhub. Follow it for the launch.'],
+  },
+  {
+    commit: '0f0993d',
+    date: '2026-12-07',
+    time: '21:50',
     title: 'Limits, risks and terms up front',
     items: [
       'The home page now explains the spending limits you can set, and that Niroad has no contract of its own on chain.',
       'A plain list of what can go wrong with a swap or a Pons buy sits on the home page, before the token.',
       'A terms page covers who signs, what is not advice, the token, the warranty and what data the site keeps. The code is now MIT licensed in a LICENSE file.',
       'Sign up for the launch note with your email. It is one email at launch and a short note when Niroad can draft something new.',
-      'X and Telegram links are ready in the header and footer, and show as soon as the accounts exist.',
+      'An X link is ready in the header and footer, and shows as soon as the account exists.',
     ],
   },
   {

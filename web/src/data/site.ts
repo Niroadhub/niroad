@@ -11,9 +11,8 @@ export const site = {
   description:
     'Niroad lets Claude, Cursor or any MCP agent draft Robinhood Chain transactions. You read each draft in plain words and sign it in your own wallet.',
   github: 'https://github.com/Niroadhub/niroad',
-  // Paste the profile URLs once the accounts exist; the header and footer show them as soon as they are set.
-  x: '',
-  telegram: '',
+  // The header and footer link here. Leave it empty to show "coming soon" in the footer instead.
+  x: 'https://x.com/niroadhub',
   npmPackage: 'niroad-mcp',
   // Flip to true after `npm publish`; the install blocks switch to npx.
   npmPublished: false,
