@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeFunctionData, erc20Abi, getAddress, parseEther, parseUnits, zeroAddress } from 'viem';
-import { PONS, UNISWAP, planPonsBuy, planSwap, ponsCurveAbi, quotePonsBuy, routerAbi } from '../src/trade.js';
+import { PONS, UNISWAP, UNISWAP_V4, decodeV4Buy, permit2Abi, planPonsBuy, planSwap, ponsCurveAbi, quotePonsBuy, routerAbi } from '../src/trade.js';
 
 const WETH = getAddress('0x0bd7d308f8e1639fab988df18a8011f41eacad73');
 const NVDA = getAddress('0x3333333333333333333333333333333333333333');
@@ -12,22 +12,23 @@ const ME = getAddress('0x7777777777777777777777777777777777777777');
 const tokens = { [NVDA]: ['NVDA', 18], [USDG]: ['USDG', 6], [MEME]: ['MEME', 18], [WETH]: ['WETH', 18] };
 
 // A stand-in for viem's public client: answers only the reads these plans make.
-function fakeClient({ quotes = {}, allowance = 0n, launch = {}, curve = {} } = {}) {
+function fakeClient({ quotes = {}, allowance = 0n, launch = {}, curve = {}, v4Out = parseUnits('5000', 18), permit2 = [0n, 0, 0] } = {}) {
   return {
     async readContract({ address, functionName, args }) {
       if (functionName === 'WETH9') return WETH;
       if (functionName === 'symbol') return tokens[getAddress(address)][0];
       if (functionName === 'decimals') return tokens[getAddress(address)][1];
-      if (functionName === 'allowance') return allowance;
+      if (functionName === 'allowance') return getAddress(address) === UNISWAP_V4.permit2 ? permit2 : allowance;
       if (functionName === 'getLaunchedToken') {
         assert.equal(address, PONS.factory);
-        return { exists: true, phase: 0, curve: CURVE, pairToken: zeroAddress, ...launch };
+        return { exists: true, phase: 0, curve: CURVE, pairToken: zeroAddress, poolFee: 0, tickSpacing: 200, creatorTaxBps: 0, ...launch };
       }
       const c = { readyToGraduate: false, getReserves: [parseEther('2'), parseUnits('900000000', 18)], sellableTokens: parseUnits('700000000', 18), feeBps: 100n, creatorTaxBps: 0n, currentSnipeTaxBps: 0n, ...curve };
       if (functionName in c) return c[functionName];
       throw new Error(`unexpected read ${functionName}`);
     },
     async simulateContract({ address, args }) {
+      if (address === UNISWAP_V4.quoter) return { result: [v4Out, 0n] };
       assert.equal(address, UNISWAP.quoter);
       const out = quotes[args[0].fee];
       if (out === undefined) throw new Error('no pool');
@@ -120,8 +121,45 @@ test('Pons buy on a stock-token pair adds an approval for the curve', async () =
   assert.deepEqual(decodeFunctionData({ abi: erc20Abi, data: plan.approve.data }).args, [CURVE, parseUnits('1.5', 18)]);
 });
 
-test('Pons buy refuses graduated and unknown tokens', async () => {
-  await assert.rejects(planPonsBuy(fakeClient({ launch: { phase: 2 } }), { token: MEME, amount: '1', from: ME }), /left the Pons bonding curve/);
+test('Pons buy after graduation goes through the Universal Router into the v4 pool with the Pons hook', async () => {
+  const plan = await planPonsBuy(fakeClient({ launch: { phase: 2, creatorTaxBps: 300 } }), { token: MEME, amount: '0.01', from: ME, deadline: 1900000000 });
+  assert.equal(plan.venue, 'pool');
+  assert.equal(plan.tx.to, UNISWAP_V4.universalRouter);
+  assert.equal(plan.tx.valueWei, parseEther('0.01'));
+  assert.deepEqual(plan.approvals, []);
+  const v4 = decodeV4Buy(plan.tx.data);
+  assert.equal(v4.poolKey.currency0, zeroAddress);
+  assert.equal(v4.poolKey.currency1, MEME);
+  assert.equal(v4.poolKey.hooks, PONS.hook);
+  assert.equal(v4.poolKey.tickSpacing, 200);
+  assert.equal(v4.zeroForOne, true);
+  assert.equal(v4.amountIn, parseEther('0.01'));
+  assert.equal(v4.amountOutMinimum, parseUnits('4950', 18));
+  assert.equal(v4.maxHopSlippage, 0n);
+  assert.equal(v4.settleCurrency, zeroAddress);
+  assert.equal(v4.takeCurrency, MEME);
+  assert.equal(v4.takeMin, v4.amountOutMinimum);
+  assert.equal(v4.deadline, 1900000000n);
+  assert.equal(plan.quote.taxBps, 400);
+});
+
+test('Pons pool buy paid in a token asks for the Permit2 approvals it is missing', async () => {
+  const plan = await planPonsBuy(fakeClient({ launch: { phase: 2, pairToken: USDG } }), { token: MEME, amount: '10', from: ME, deadline: 1900000000 });
+  assert.equal(plan.tx.valueWei, 0n);
+  assert.deepEqual(plan.approvals.map((a) => a.to), [USDG, UNISWAP_V4.permit2]);
+  assert.deepEqual(decodeFunctionData({ abi: erc20Abi, data: plan.approvals[0].data }).args, [UNISWAP_V4.permit2, 10_000_000n]);
+  assert.deepEqual(decodeFunctionData({ abi: permit2Abi, data: plan.approvals[1].data }).args, [USDG, UNISWAP_V4.universalRouter, 10_000_000n, 1900000000]);
+  const v4 = decodeV4Buy(plan.tx.data);
+  // USDG sorts below MEME here, so it is currency0 and the buy is zeroForOne.
+  assert.equal(v4.poolKey.currency0, USDG);
+  assert.equal(v4.zeroForOne, true);
+
+  const ready = await planPonsBuy(fakeClient({ launch: { phase: 2, pairToken: USDG }, allowance: 10n ** 30n, permit2: [10n ** 30n, 2 ** 47, 0] }), { token: MEME, amount: '10', from: ME, deadline: 1900000000 });
+  assert.deepEqual(ready.approvals, []);
+});
+
+test('Pons buy refuses a swept launch, unknown tokens and a sold-out curve', async () => {
+  await assert.rejects(planPonsBuy(fakeClient({ launch: { phase: 1 } }), { token: MEME, amount: '1', from: ME }), /pool is not open yet/);
   await assert.rejects(planPonsBuy(fakeClient({ launch: { exists: false } }), { token: MEME, amount: '1', from: ME }), /not launched by the current Pons v2 factory/);
   await assert.rejects(planPonsBuy(fakeClient({ curve: { readyToGraduate: true } }), { token: MEME, amount: '1', from: ME }), /sold out/);
 });

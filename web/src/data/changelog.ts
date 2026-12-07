@@ -5,6 +5,32 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Buy Pons tokens after they graduate',
+    items: [
+      'cosign_draft_pons_buy now follows a token past graduation: on the curve before, in its Uniswap v4 pool after, through the Universal Router.',
+      'A pool paid in a token rather than ETH comes with its Permit2 approvals, each for the exact amount and only until the draft expires.',
+      'The sign page reads v4 buys and Permit2 approvals: it confirms the pool on the Pons factory, checks the Pons hook, and re-prices the buy with the v4 Quoter.',
+      'The mainnet check now simulates a buy in a graduated pool, with the quote and the buy in one simulated block.',
+    ],
+  },
+  {
+    commit: '06c4783',
+    date: '2026-12-07',
+    time: '17:31',
+    title: 'The private key line, voided',
+    items: ['The dark band on the home page now shows the agent setup form Cosign uses, with its Private key field struck through and stamped void.'],
+  },
+  {
+    commit: '2d20e4d',
+    date: '2026-12-07',
+    time: '17:08',
+    title: 'A balanced statement band',
+    items: ['The private-key statement pairs with a paper card instead of sitting alone on the left.'],
+  },
+  {
+    commit: '571bd23',
+    date: '2026-12-07',
+    time: '16:58',
     title: 'Token, Changelog and Receipts pages',
     items: [
       'A token page with the launch record, what holding $COSIGN does and does not do, and how a Pons v2 launch works.',

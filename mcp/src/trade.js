@@ -1,6 +1,7 @@
-// Swaps (Uniswap v3 SwapRouter02) and Pons bonding-curve buys. Mainnet only: these contracts
-// are listed in the Uniswap and Pons docs for chain 4663, and neither documents a testnet deployment.
-import { encodeFunctionData, erc20Abi, getAddress, parseAbi, parseUnits, zeroAddress } from 'viem';
+// Swaps (Uniswap v3 SwapRouter02) and Pons buys, on the bonding curve or in the graduated Uniswap v4
+// pool. Mainnet only: these contracts are listed in the Uniswap and Pons docs for chain 4663, and
+// neither documents a testnet deployment.
+import { decodeAbiParameters, decodeFunctionData, encodeAbiParameters, encodeFunctionData, erc20Abi, getAddress, parseAbi, parseUnits, zeroAddress } from 'viem';
 
 export const MAINNET = 4663;
 export const UNISWAP = {
@@ -9,7 +10,16 @@ export const UNISWAP = {
 };
 export const PONS = {
   factory: getAddress('0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e'),
+  // The v4 hook every pool graduated from this factory carries (Pons docs, developers/contracts).
+  hook: getAddress('0xe5e702641ea86f4ae6cc3cdaed2b886f976be044'),
 };
+export const UNISWAP_V4 = {
+  universalRouter: getAddress('0x8876789976decbfcbbbe364623c63652db8c0904'),
+  quoter: getAddress('0xe202bb8dd524ee9c5e679e5b5809f7a373a982ef'),
+  permit2: getAddress('0x000000000022d473030f116ddee9f6b43ac78ba3'),
+};
+// Pons phases: 0 on the curve, 1 swept and waiting for its pool, 2 trading on Uniswap v4.
+export const PHASE = { curve: 0, swept: 1, pool: 2 };
 export const FEE_TIERS = [100, 500, 3000, 10000];
 // SwapRouter02 reads these as "the signer" and "the router itself".
 const MSG_SENDER = '0x0000000000000000000000000000000000000001';
@@ -43,6 +53,64 @@ export const ponsCurveAbi = parseAbi([
   'function currentSnipeTaxBps(address recipient) view returns (uint256)',
   'function readyToGraduate() view returns (bool)',
 ]);
+
+const poolKeyType = 'struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }';
+export const v4QuoterAbi = parseAbi([
+  poolKeyType,
+  'struct QuoteExactSingleParams { PoolKey poolKey; bool zeroForOne; uint128 exactAmount; bytes hookData; }',
+  'function quoteExactInputSingle(QuoteExactSingleParams params) returns (uint256 amountOut, uint256 gasEstimate)',
+]);
+export const universalRouterAbi = parseAbi(['function execute(bytes commands, bytes[] inputs, uint256 deadline) payable']);
+export const permit2Abi = parseAbi([
+  'function allowance(address owner, address token, address spender) view returns (uint160 amount, uint48 expiration, uint48 nonce)',
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+]);
+
+// Universal Router command V4_SWAP, then v4 actions SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL.
+export const V4_SWAP = '0x10';
+export const V4_BUY_ACTIONS = '0x060c0f';
+const poolKeyTuple = { type: 'tuple', components: [{ name: 'currency0', type: 'address' }, { name: 'currency1', type: 'address' }, { name: 'fee', type: 'uint24' }, { name: 'tickSpacing', type: 'int24' }, { name: 'hooks', type: 'address' }] };
+// This deployment's router expects the newer struct with maxHopSlippage before hookData. The older
+// layout only decodes by accident when currency0 is native ETH. 0 leaves it off; amountOutMinimum guards.
+const exactInSingle = [{ type: 'tuple', components: [{ ...poolKeyTuple, name: 'poolKey' }, { name: 'zeroForOne', type: 'bool' }, { name: 'amountIn', type: 'uint128' }, { name: 'amountOutMinimum', type: 'uint128' }, { name: 'maxHopSlippage', type: 'uint256' }, { name: 'hookData', type: 'bytes' }] }];
+const currencyAmount = [{ type: 'address' }, { type: 'uint256' }];
+
+/** v4 sorts a pool's currencies by address; native ETH is the zero address, so it is always currency0. */
+export function ponsPoolKey(launch) {
+  const token = getAddress(launch.token);
+  const pair = getAddress(launch.pairToken);
+  const [currency0, currency1] = BigInt(pair) < BigInt(token) ? [pair, token] : [token, pair];
+  return { currency0, currency1, fee: Number(launch.poolFee), tickSpacing: Number(launch.tickSpacing), hooks: PONS.hook };
+}
+
+/** One exact-input swap through the Universal Router. The router pays the signer, so there is no recipient to set. */
+export function encodeV4Buy({ key, zeroForOne, amountIn, minOut, deadline }) {
+  const [payCurrency, getCurrency] = zeroForOne ? [key.currency0, key.currency1] : [key.currency1, key.currency0];
+  const params = [
+    encodeAbiParameters(exactInSingle, [{ poolKey: key, zeroForOne, amountIn, amountOutMinimum: minOut, maxHopSlippage: 0n, hookData: '0x' }]),
+    encodeAbiParameters(currencyAmount, [payCurrency, amountIn]),
+    encodeAbiParameters(currencyAmount, [getCurrency, minOut]),
+  ];
+  const input = encodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], [V4_BUY_ACTIONS, params]);
+  return encodeFunctionData({ abi: universalRouterAbi, functionName: 'execute', args: [V4_SWAP, [input], BigInt(deadline)] });
+}
+
+/** Reads back what encodeV4Buy wrote, or null for any other Universal Router call. */
+export function decodeV4Buy(data) {
+  try {
+    const { args } = decodeFunctionData({ abi: universalRouterAbi, data });
+    const [commands, inputs, deadline] = args;
+    if (commands !== V4_SWAP || inputs.length !== 1) return null;
+    const [actions, params] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], inputs[0]);
+    if (actions !== V4_BUY_ACTIONS || params.length !== 3) return null;
+    const [swap] = decodeAbiParameters(exactInSingle, params[0]);
+    const [settleCurrency, settleAmount] = decodeAbiParameters(currencyAmount, params[1]);
+    const [takeCurrency, takeMin] = decodeAbiParameters(currencyAmount, params[2]);
+    return { ...swap, settleCurrency, settleAmount, takeCurrency, takeMin, deadline };
+  } catch {
+    return null;
+  }
+}
 
 export function requireMainnet(chainId, what) {
   if (chainId !== MAINNET) {
@@ -153,13 +221,15 @@ export function quotePonsBuy({ quoteIn, quoteReserve, tokenReserve, feeBps, crea
 }
 
 /** Buys a Pons launch on its bonding curve, before graduation. The buyer must be named: the curve sends to `recipient`. */
-export async function planPonsBuy(client, { token, amount, slippagePercent, from }) {
+export async function planPonsBuy(client, { token, amount, slippagePercent, from, deadline }) {
   const slip = slippageBps(slippagePercent);
   const launch = await client.readContract({ address: PONS.factory, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [getAddress(token)] });
   if (!launch.exists) {
-    throw new Error('This token was not launched by the current Pons v2 factory. Pons v3 launches and older stacks trade on Uniswap v4, which Cosign cannot draft yet.');
+    throw new Error('This token was not launched by the current Pons v2 factory. Cosign drafts buys for that factory only, not for Pons v3 or older stacks.');
   }
-  if (launch.phase !== 0) throw new Error('This token has left the Pons bonding curve and trades on Uniswap v4, which Cosign cannot draft yet.');
+  if (launch.phase === PHASE.swept) throw new Error('This curve sold out and its Uniswap v4 pool is not open yet. Pons usually opens it within a few dozen blocks. Try again in a minute.');
+  if (launch.phase === PHASE.pool) return planPonsPoolBuy(client, { launch: { ...launch, token }, amount, slip, from, deadline });
+  if (launch.phase !== PHASE.curve) throw new Error('This launch is in a recovery state on Pons. Cosign will not draft a buy for it.');
   const curve = getAddress(launch.curve);
   const read = (functionName, args) => client.readContract({ address: curve, abi: ponsCurveAbi, functionName, args });
   const recipient = getAddress(from);
@@ -187,6 +257,7 @@ export async function planPonsBuy(client, { token, amount, slippagePercent, from
     tx: { to: curve, valueWei: ethPair ? quoteIn : 0n, data },
     approve,
     approveKnown: true,
+    venue: 'curve',
     summary: `buy at least ${fmt(minOut, tokenInfo.decimals)} ${tokenInfo.symbol} for ${amount} ${payInfo.symbol} on the Pons curve`,
     quote: {
       out: fmt(q.tokensOut, tokenInfo.decimals),
@@ -195,6 +266,68 @@ export async function planPonsBuy(client, { token, amount, slippagePercent, from
       paySymbol: payInfo.symbol,
       partial: q.partial,
       taxBps: Number(feeBps + creatorTaxBps + (snipeBps > 0n ? snipeBps : 0n)),
+    },
+  };
+}
+
+/** Buys a graduated Pons token in its Uniswap v4 pool through the Universal Router. */
+async function planPonsPoolBuy(client, { launch, amount, slip, from, deadline }) {
+  if (!deadline) throw new Error('A pool buy needs a deadline.');
+  const token = getAddress(launch.token);
+  const ethPair = launch.pairToken === zeroAddress;
+  const pay = ethPair ? 'ETH' : getAddress(launch.pairToken);
+  const [payInfo, tokenInfo] = await Promise.all([assetInfo(client, pay), assetInfo(client, token)]);
+  const amountIn = parseUnits(amount, payInfo.decimals);
+  if (amountIn === 0n) throw new Error('amount must be more than zero.');
+  const key = ponsPoolKey(launch);
+  const zeroForOne = key.currency0 === getAddress(launch.pairToken);
+  let out;
+  try {
+    const { result } = await client.simulateContract({
+      address: UNISWAP_V4.quoter,
+      abi: v4QuoterAbi,
+      functionName: 'quoteExactInputSingle',
+      args: [{ poolKey: key, zeroForOne, exactAmount: amountIn, hookData: '0x' }],
+    });
+    out = result[0];
+  } catch {
+    throw new Error(`The Uniswap v4 pool for ${tokenInfo.symbol} did not quote this buy. It may be too large for the pool.`);
+  }
+  if (out === 0n) throw new Error(`The Uniswap v4 pool for ${tokenInfo.symbol} quotes nothing for this amount.`);
+  const minOut = floor(out, slip);
+  const data = encodeV4Buy({ key, zeroForOne, amountIn, minOut, deadline });
+
+  // An ERC-20 pair is paid through Permit2: the token approves Permit2, then Permit2 lets the router
+  // pull this amount until the draft expires.
+  const approvals = [];
+  if (!ethPair) {
+    const owner = getAddress(from);
+    const erc = await allowanceOf(client, pay, owner, UNISWAP_V4.permit2);
+    if (erc < amountIn) approvals.push({ ...approval(pay, UNISWAP_V4.permit2, amountIn), note: `Lets Permit2 move ${amount} ${payInfo.symbol} for the buy in the last link.` });
+    const [p2Amount, p2Expiry] = await client.readContract({ address: UNISWAP_V4.permit2, abi: permit2Abi, functionName: 'allowance', args: [owner, pay, UNISWAP_V4.universalRouter] });
+    if (p2Amount < amountIn || Number(p2Expiry) <= Math.floor(Date.now() / 1000)) {
+      approvals.push({
+        to: UNISWAP_V4.permit2,
+        valueWei: 0n,
+        data: encodeFunctionData({ abi: permit2Abi, functionName: 'approve', args: [pay, UNISWAP_V4.universalRouter, amountIn, deadline] }),
+        note: `Lets the Uniswap router take ${amount} ${payInfo.symbol} through Permit2 until this buy expires.`,
+      });
+    }
+  }
+
+  return {
+    tx: { to: UNISWAP_V4.universalRouter, valueWei: ethPair ? amountIn : 0n, data },
+    approvals,
+    approveKnown: true,
+    venue: 'pool',
+    summary: `buy at least ${fmt(minOut, tokenInfo.decimals)} ${tokenInfo.symbol} for ${amount} ${payInfo.symbol} in its Uniswap v4 pool`,
+    quote: {
+      out: fmt(out, tokenInfo.decimals),
+      min: fmt(minOut, tokenInfo.decimals),
+      symbol: tokenInfo.symbol,
+      paySymbol: payInfo.symbol,
+      partial: false,
+      taxBps: 100 + Number(launch.creatorTaxBps),
     },
   };
 }

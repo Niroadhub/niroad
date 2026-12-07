@@ -47,7 +47,7 @@ Once it is published to npm, the config becomes `"command": "npx", "args": ["-y"
 | `cosign_draft_transfer` | yes | `to`, `amount` (decimal string), optional `token`, `from`, `note`, `expiresInMinutes` (default 30) |
 | `cosign_draft_call` | yes | `contract`, `signature` such as `function approve(address spender, uint256 amount)`, `args`, optional `value` in ETH, `from`, `note`, `expiresInMinutes` |
 | `cosign_draft_swap` | yes | `tokenIn`, `tokenOut` (`"ETH"` or a token contract), `amount`, optional `slippagePercent` (default 1, at most 5), `from`, `note`, `expiresInMinutes` (at most 60). Uniswap v3 SwapRouter02, mainnet only. |
-| `cosign_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`, `expiresInMinutes`. Pons v2 bonding curve before graduation, mainnet only. |
+| `cosign_draft_pons_buy` | yes | `token`, `amount` of the pair asset, `from` (required), optional `slippagePercent`, `note`, `expiresInMinutes`. Pons v2 launches: the bonding curve before graduation, the Uniswap v4 pool (Universal Router, Permit2 for token pairs) after. Mainnet only. |
 | `cosign_balance` | no | `address`, optional `token` |
 | `cosign_read_draft` | no | `link` |
 | `cosign_network` | no | none |
@@ -68,11 +68,11 @@ npm test
 
 The server tests run it over stdio with the MCP SDK client: tool list, ETH transfer, unlimited approval on testnet, policy refusals, reading a draft back, tampered links, and the testnet refusal of swaps and Pons buys.
 
-`test/trade.test.js` checks the swap and Pons call data against a stand-in chain client: fee-tier choice, minimum output, ETH in and out, approvals, the Pons curve math and its refusals. These tests do not touch Robinhood Chain. Before you rely on swaps or Pons buys, draft a small one on mainnet and read the sign page's live quote and simulation before signing.
+`test/trade.test.js` checks the swap and Pons call data against a stand-in chain client: fee-tier choice, minimum output, ETH in and out, approvals, the Pons curve math, the v4 pool key, Permit2 approvals and the refusals. These tests do not touch Robinhood Chain. Before you rely on swaps or Pons buys, draft a small one on mainnet and read the sign page's live quote and simulation before signing.
 
 ## Check against the chain
 
-`npm run check:chain` makes read-only calls to Robinhood Chain mainnet: the router, quoter and Pons factory exist, the router's WETH matches, and a 0.001 ETH swap simulates through the router. Add `-- --pons <token>` to also simulate a buy on a Pons curve. It sends nothing. Every trade is an `eth_call` from a placeholder address with its balance overridden.
+`npm run check:chain` makes read-only calls to Robinhood Chain mainnet: the router, quoter and Pons factory exist, the router's WETH matches, and a 0.001 ETH swap simulates through the router. It also checks the Pons hook, Universal Router, v4 Quoter and Permit2 have code. Add `-- --pons <token>` to also simulate a buy of an ETH-paired Pons launch: on its curve, or in its v4 pool, where the quote, the buy and your balance run in one simulated block and must agree. It sends nothing. Every trade is an `eth_call` from a placeholder address with its balance overridden.
 
 Without `COSIGN_RPC_URL`, Cosign uses the official RPC and falls back to dRPC's public endpoint (`robinhood.drpc.org`) when the official one does not answer. To use your own RPC, put `COSIGN_RPC_URL=<url>` in `mcp/.env.local`. Git ignores that file. The script prints the RPC host, never the key.
 
@@ -80,7 +80,7 @@ Without `COSIGN_RPC_URL`, Cosign uses the official RPC and falls back to dRPC's 
 
 The RPC and explorer URLs in `src/network.js` come from public Robinhood Chain docs. Check them against docs.robinhood.com before you depend on them.
 
-Contract addresses in `src/trade.js`: SwapRouter02 and QuoterV2 from Uniswap's v3 deployment list for Robinhood Chain, and the Pons v2 launch factory from the Pons developer docs (contracts page).
+Contract addresses in `src/trade.js`: SwapRouter02 and QuoterV2 from Uniswap's v3 deployment list for Robinhood Chain, and the Pons v2 launch factory, meme hook, Universal Router, v4 Quoter and Permit2 from the Pons developer docs (contracts page).
 
 ## License
 

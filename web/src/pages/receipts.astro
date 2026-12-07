@@ -50,7 +50,7 @@ const rerun = 'cd mcp\nnpm install\nnpm run check:chain';
         </p>
         {lastCheck.runs.map((r) => (
           <div class="sheet__part">
-            <h3 class="sheet__part-title">{r.title}<span class="label run__detail">{r.detail}</span></h3>
+            <h3 class="sheet__part-title">{r.title}<span class="label run__detail">{r.detail}{r.block !== lastCheck.block ? ` Earlier run, block ${r.block}.` : ''}</span></h3>
             <dl class="fields">
               {r.rows.map(([k, v], i) => (
                 <div class={`field ${i % 2 ? 'field--r' : ''} ${i === r.rows.length - 1 && r.rows.length % 2 ? 'field--wide' : ''}`}>

@@ -72,8 +72,8 @@ export const tools = [
   },
   {
     name: 'cosign_draft_pons_buy',
-    does: 'Buys a Pons launch on its bonding curve, paid in ETH or its stock-token pair.',
-    yousee: 'The curve, confirmed on the Pons factory, the price after fees, and who receives the tokens.',
+    does: 'Buys a Pons launch, on its bonding curve or, once graduated, in its Uniswap v4 pool. Paid in ETH or its stock-token pair.',
+    yousee: 'The curve or pool, confirmed on the Pons factory, the price after fees, and who receives the tokens.',
   },
   {
     name: 'cosign_balance',

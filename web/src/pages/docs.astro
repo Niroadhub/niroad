@@ -112,7 +112,7 @@ const linkShape = `{
           <div><dt><code>cosign_draft_transfer</code></dt><dd>Inputs: <code>to</code>, <code>amount</code> as a decimal string, optional <code>token</code> contract, <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (default 30). Reads the token's decimals from the chain, so "25" means 25 USDG, not 25 base units.<span class="tooldefs__ask">Ask: “Send 25 USDG to 0x… for Friday’s dinner.”</span></dd></div>
           <div><dt><code>cosign_draft_call</code></dt><dd>Inputs: <code>contract</code>, a Solidity <code>signature</code> such as <code>function approve(address spender, uint256 amount)</code>, <code>args</code> in order, optional <code>value</code> in ETH. Large integers go in as strings.<span class="tooldefs__ask">Ask: “Approve the Uniswap router to spend 100 USDG.”</span></dd></div>
           <div><dt><code>cosign_draft_swap</code></dt><dd>Inputs: <code>tokenIn</code> and <code>tokenOut</code> (<code>"ETH"</code> or a token contract), <code>amount</code>, optional <code>slippagePercent</code> (default 1, at most 5), <code>from</code>, <code>note</code>, <code>expiresInMinutes</code> (at most 60). Mainnet only.<span class="tooldefs__ask">Ask: “Swap 0.05 ETH for NVDA, 1% slippage.”</span></dd></div>
-          <div><dt><code>cosign_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on its Pons curve.”</span></dd></div>
+          <div><dt><code>cosign_draft_pons_buy</code></dt><dd>Inputs: <code>token</code> (the Pons launch), <code>amount</code> of the pair asset to spend, <code>from</code> (required, the curve sends the tokens there), optional <code>slippagePercent</code>, <code>note</code>, <code>expiresInMinutes</code>. Picks the curve or, after graduation, the Uniswap v4 pool by itself. Mainnet only.<span class="tooldefs__ask">Ask: “Buy 0.01 ETH of 0x… on Pons.”</span></dd></div>
           <div><dt><code>cosign_balance</code></dt><dd>Reads the ETH balance of an address, or a token balance when <code>token</code> is given.<span class="tooldefs__ask">Ask: “How much USDG is in my wallet?”</span></dd></div>
           <div><dt><code>cosign_read_draft</code></dt><dd>Decodes a Cosign link back into its fields.<span class="tooldefs__ask">Ask: “Check the draft you just made before I open it.”</span></dd></div>
           <div><dt><code>cosign_network</code></dt><dd>Reports the network, RPC, sign page and your limits.<span class="tooldefs__ask">Ask: “Which network are you on, and what are my limits?”</span></dd></div>
@@ -148,8 +148,15 @@ const linkShape = `{
           the creator tax. A launch paired with a stock token is paid in that token.
         </p>
         <p>
-          When you pay with a token rather than ETH, the router or the curve needs an approval first. Cosign checks your current
-          allowance and, if it is short, gives you two links: an approval for that exact amount, then the trade.
+          Once a token graduates, the same tool buys it in its Uniswap v4 pool instead, through the Universal Router at
+          <code>0x8876789976dEcBfCbBbe364623C63652db8C0904</code>. Cosign builds the pool key from the launch record, checks it carries
+          the Pons hook, and prices the buy with the v4 Quoter, which includes the 1% Pons fee and any creator tax. The tokens go to
+          whoever signs. While a sold-out curve waits for its pool, Cosign refuses and says to try again in a minute.
+        </p>
+        <p>
+          When you pay with a token rather than ETH, the trade needs an approval first. Cosign checks your current allowance and,
+          if it is short, gives you an approval for that exact amount before the trade. A graduated pool paid in a token goes
+          through Permit2, so that can be two approvals: the token to Permit2, then Permit2 to the router until the draft expires.
         </p>
       </section>
 
@@ -200,7 +207,7 @@ const linkShape = `{
       <section id="not-built">
         <h2>Not built yet</h2>
         <p>
-          Selling, Uniswap v4 swaps, and buys of Pons tokens that have graduated or launched on Pons v3 (those trade on Uniswap v4).
+          Selling, general Uniswap v4 swaps outside Pons pools, multi-hop routes, and buys of tokens launched on Pons v3 or older Pons stacks.
           Swaps and Pons buys work on mainnet only, because neither Uniswap nor Pons lists a testnet deployment. An agent can still
           draft other calls with <code>cosign_draft_call</code>, and the sign page marks calls it cannot read.
         </p>

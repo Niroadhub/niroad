@@ -15,7 +15,7 @@ import {
   type PublicClient,
 } from 'viem';
 import type { Draft } from './draft';
-import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORY, UNISWAP, gapPercent, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quoterAbi, routerAbi } from './known';
+import { ADDRESS_THIS, MSG_SENDER, PONS_FACTORY, PONS_HOOK, UNISWAP, UNISWAP_V4, decodeV4Buy, gapPercent, permit2Abi, ponsCurveAbi, ponsFactoryAbi, quotePonsBuy, quoterAbi, routerAbi, v4QuoterAbi, type V4Buy } from './known';
 import { networks, type NetworkId } from '../data/site';
 
 export type Check = { state: 'ok' | 'warn' | 'pending' | 'info'; text: string };
@@ -64,6 +64,8 @@ type Decoded =
   | { kind: 'transferFrom'; from: `0x${string}`; to: `0x${string}`; raw: bigint }
   | { kind: 'swap'; tokenIn: `0x${string}`; tokenOut: `0x${string}`; fee: number; recipient: `0x${string}`; amountIn: bigint; minOut: bigint; unwrap: boolean; deadline: bigint }
   | { kind: 'ponsBuy'; quoteIn: bigint; minOut: bigint; recipient: `0x${string}` }
+  | ({ kind: 'poolBuy' } & V4Buy)
+  | { kind: 'permit2Approve'; token: `0x${string}`; spender: `0x${string}`; raw: bigint; expiration: number }
   | { kind: 'unknown'; selector: string };
 
 function decodeSwap(d: Draft): Decoded | null {
@@ -95,9 +97,27 @@ function decodePonsBuy(d: Draft): Decoded | null {
   }
 }
 
+function decodeV4(d: Draft): Decoded | null {
+  const to = getAddress(d.to);
+  if (to === UNISWAP_V4.universalRouter) {
+    const buy = decodeV4Buy(d.data);
+    return buy ? { kind: 'poolBuy', ...buy } : null;
+  }
+  if (to === UNISWAP_V4.permit2) {
+    try {
+      const call = decodeFunctionData({ abi: permit2Abi, data: d.data });
+      const [token, spender, raw, expiration] = call.args;
+      return { kind: 'permit2Approve', token, spender, raw, expiration };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export function decodeCall(d: Draft): Decoded {
   if (d.data === '0x') return { kind: 'native' };
-  const trade = decodeSwap(d) ?? decodePonsBuy(d);
+  const trade = decodeSwap(d) ?? decodeV4(d) ?? decodePonsBuy(d);
   if (trade) return trade;
   try {
     const call = decodeFunctionData({ abi: erc20Abi, data: d.data });
@@ -142,6 +162,12 @@ export function offlineReading(d: Draft): Reading {
   }
   if (call.kind === 'ponsBuy') {
     return { action: 'Buy a token on a bonding curve', counterparty: { label: 'Curve', address: d.to }, checks: [], canSign: true };
+  }
+  if (call.kind === 'poolBuy') {
+    return { action: 'Buy a token in a Uniswap v4 pool', counterparty: { label: 'Router', address: d.to }, checks: [], canSign: true };
+  }
+  if (call.kind === 'permit2Approve') {
+    return { action: 'Allow spending through Permit2', counterparty: { label: 'Spender', address: call.spender }, checks: [], canSign: true };
   }
   const who = call.kind === 'approve' ? call.spender : call.to;
   const verb = call.kind === 'approve' ? 'Allow spending of a token' : 'Send a token';
@@ -231,6 +257,69 @@ async function readPonsBuy(client: PublicClient, d: Draft, b: Extract<Decoded, {
   }
 }
 
+async function readPoolBuy(client: PublicClient, d: Draft, b: Extract<Decoded, { kind: 'poolBuy' }>, reading: Reading, checks: Check[]) {
+  const pay = b.zeroForOne ? b.poolKey.currency0 : b.poolKey.currency1;
+  const get = b.zeroForOne ? b.poolKey.currency1 : b.poolKey.currency0;
+  const payEth = pay === zeroAddress;
+  const [payMeta, getMeta] = await Promise.all([payEth ? { symbol: 'ETH', decimals: 18 } : tokenMeta(client, pay), tokenMeta(client, get)]);
+  if (!payMeta || !getMeta) {
+    checks.push({ state: 'warn', text: 'One side of this pool does not answer like a token. Do not sign unless you expected it.' });
+    return;
+  }
+  reading.action = `Buy at least ${units(b.amountOutMinimum, getMeta)} for ${units(b.amountIn, payMeta)}`;
+  reading.amount = units(b.amountIn, payMeta);
+  checks.push({ state: 'ok', text: `The router is the Uniswap Universal Router at ${UNISWAP_V4.universalRouter}, the address in the Pons docs for Robinhood Chain.` });
+
+  // The pool must be the one Pons opened for this token: same pair, fee, spacing and the Pons hook.
+  const launch = await client.readContract({ address: PONS_FACTORY, abi: ponsFactoryAbi, functionName: 'getLaunchedToken', args: [get] }).catch(() => null);
+  const isPons = !!launch && launch.exists && same(b.poolKey.hooks, PONS_HOOK) && same(launch.pairToken, pay)
+    && Number(launch.poolFee) === b.poolKey.fee && Number(launch.tickSpacing) === b.poolKey.tickSpacing;
+  if (!isPons) {
+    checks.push({ state: 'warn', text: `Cosign could not confirm on the Pons factory that this is the graduated pool of ${getMeta.symbol}. Do not sign unless you know this pool.` });
+  } else {
+    checks.push({ state: 'ok', text: `This is the Uniswap v4 pool of ${getMeta.symbol} (${get}), with the Pons hook, confirmed on the Pons factory.` });
+    if (launch.phase !== 2) checks.push({ state: 'warn', text: `${getMeta.symbol} has no open pool yet. The buy would fail.` });
+    if (d.subject && !same(d.subject, get)) checks.push({ state: 'warn', text: `The agent said this buy was for ${d.subject}, but the pool sells ${get}.` });
+  }
+  const consistent = same(b.settleCurrency, pay) && same(b.takeCurrency, get) && b.settleAmount === b.amountIn && b.takeMin === b.amountOutMinimum;
+  if (!consistent) checks.push({ state: 'warn', text: 'The amounts paid and taken do not match the swap itself. Do not sign this.' });
+  if (payEth ? BigInt(d.value) !== b.amountIn : BigInt(d.value) > 0n) checks.push({ state: 'warn', text: 'The ETH attached does not match what the swap pays. Do not sign this.' });
+  checks.push({ state: 'ok', text: `The ${getMeta.symbol} goes to the wallet that signs, which is you. This router call has no other recipient.` });
+  if (!payEth) checks.push({ state: 'info', text: `The router takes the ${payMeta.symbol} through Permit2, so it needs the approval links that came with this draft.` });
+
+  try {
+    const { result } = await client.simulateContract({
+      address: UNISWAP_V4.quoter, abi: v4QuoterAbi, functionName: 'quoteExactInputSingle',
+      args: [{ poolKey: b.poolKey, zeroForOne: b.zeroForOne, exactAmount: b.amountIn, hookData: '0x' }],
+    });
+    const gap = gapPercent(result[0], b.amountOutMinimum);
+    const creator = isPons ? Number(launch.creatorTaxBps) : 0;
+    const tax = !isPons ? '' : creator ? ` after the 1% Pons fee and a ${creator / 100}% creator tax` : ' after the 1% Pons fee';
+    checks.push(gap > 5
+      ? { state: 'warn', text: `The pool gives ${units(result[0], getMeta)} right now${tax}. The draft accepts as little as ${gap.toFixed(1)}% less, which is a wide price window.` }
+      : gap < 0
+        ? { state: 'warn', text: `The pool gives ${units(result[0], getMeta)} right now, below the draft's minimum. The buy would revert.` }
+        : { state: 'ok', text: `The pool gives ${units(result[0], getMeta)} right now${tax}. The draft accepts at most ${gap.toFixed(1)}% less.` });
+  } catch {
+    checks.push({ state: 'warn', text: 'The Uniswap v4 quoter returned no price for this pool.' });
+  }
+  checks.push({ state: 'info', text: `The buy reverts by itself after ${new Date(Number(b.deadline) * 1000).toLocaleString()}.` });
+}
+
+async function readPermit2Approve(client: PublicClient, a: Extract<Decoded, { kind: 'permit2Approve' }>, reading: Reading, checks: Check[]) {
+  const meta = await tokenMeta(client, a.token);
+  const unlimited = a.raw === (1n << 160n) - 1n;
+  const amount = unlimited ? 'unlimited' : meta ? units(a.raw, meta) : `${a.raw} base units`;
+  reading.action = unlimited ? `Allow unlimited ${meta?.symbol ?? 'token'} spending through Permit2` : `Allow spending of ${amount} through Permit2`;
+  reading.amount = unlimited ? 'Unlimited' : amount;
+  checks.push({ state: 'ok', text: `Permit2 at ${UNISWAP_V4.permit2} is Uniswap's approval contract. This sets what one app may take through it.` });
+  checks.push(same(a.spender, UNISWAP_V4.universalRouter)
+    ? { state: 'ok', text: 'The app is the Uniswap Universal Router. Approvals like this come before a Uniswap v4 buy paid in a token.' }
+    : { state: 'warn', text: `The app is ${a.spender}, not the Uniswap Universal Router. Sign only if you know it.` });
+  if (unlimited) checks.push({ state: 'warn', text: 'This is an unlimited approval. That app can take every unit of this token you hold through Permit2.' });
+  checks.push({ state: 'info', text: `It lapses on its own at ${new Date(a.expiration * 1000).toLocaleString()}.` });
+}
+
 export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading> {
   const reading = offlineReading(d);
   const checks: Check[] = [];
@@ -260,6 +349,10 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
       await readSwap(client, d, call, reading, checks, signer);
     } else if (call.kind === 'ponsBuy') {
       await readPonsBuy(client, d, call, reading, checks, signer);
+    } else if (call.kind === 'poolBuy') {
+      await readPoolBuy(client, d, call, reading, checks);
+    } else if (call.kind === 'permit2Approve') {
+      await readPermit2Approve(client, call, reading, checks);
     } else if (call.kind === 'unknown') {
       checks.push({ state: 'warn', text: `Cosign cannot read this call (function ${call.selector}). Sign only if you trust this contract and asked for this action.` });
       if (BigInt(d.value) > 0n) checks.push({ state: 'info', text: `It also attaches ${formatEther(BigInt(d.value))} ETH.` });
@@ -275,6 +368,7 @@ export async function analyze(d: Draft, signer?: `0x${string}`): Promise<Reading
         reading.amount = unlimited ? 'Unlimited' : units;
         if (unlimited) checks.push({ state: 'warn', text: 'This is an unlimited approval. The spender can take every unit of this token you hold, now and later.' });
         if (same(call.spender, UNISWAP.router)) checks.push({ state: 'info', text: 'The spender is the Uniswap v3 router. Approvals like this come before a swap.' });
+        if (same(call.spender, UNISWAP_V4.permit2)) checks.push({ state: 'info', text: 'The spender is Permit2, Uniswap\'s approval contract. A second approval inside Permit2 decides which app may use it.' });
       } else {
         reading.action = `Send ${units}`;
         reading.amount = units;

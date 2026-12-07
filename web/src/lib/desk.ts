@@ -92,7 +92,8 @@ export function ruleChecks(d: Draft, reading: Reading): { checks: Check[]; block
     checks.push({ state: 'warn', text: `Your desk rule: only send to addresses on your list. ${reading.counterparty.address} is not on it.` });
   }
   const call = decodeCall(d);
-  if (r.noUnlimited && call.kind === 'approve' && call.raw === maxUint256) {
+  const unlimited = (call.kind === 'approve' && call.raw === maxUint256) || (call.kind === 'permit2Approve' && call.raw === (1n << 160n) - 1n);
+  if (r.noUnlimited && unlimited) {
     checks.push({ state: 'warn', text: 'Your desk rule: no unlimited approvals.' });
   }
   const block = checks.length > 0;

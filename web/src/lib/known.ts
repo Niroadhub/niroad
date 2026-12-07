@@ -1,6 +1,6 @@
 // Contracts the sign page recognises by address. Mirrors mcp/src/trade.js; sources are the
 // Uniswap v3 deployment list for Robinhood Chain and the Pons developer docs (contracts page).
-import { getAddress, parseAbi } from 'viem';
+import { decodeAbiParameters, decodeFunctionData, getAddress, parseAbi } from 'viem';
 
 export const MAINNET = 4663;
 export const UNISWAP = {
@@ -8,6 +8,12 @@ export const UNISWAP = {
   quoter: getAddress('0x33e885ed0ec9bf04ecfb19341582aadcb4c8a9e7'),
 };
 export const PONS_FACTORY = getAddress('0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e');
+export const PONS_HOOK = getAddress('0xe5e702641ea86f4ae6cc3cdaed2b886f976be044');
+export const UNISWAP_V4 = {
+  universalRouter: getAddress('0x8876789976decbfcbbbe364623c63652db8c0904'),
+  quoter: getAddress('0xe202bb8dd524ee9c5e679e5b5809f7a373a982ef'),
+  permit2: getAddress('0x000000000022d473030f116ddee9f6b43ac78ba3'),
+};
 export const MSG_SENDER = '0x0000000000000000000000000000000000000001';
 export const ADDRESS_THIS = '0x0000000000000000000000000000000000000002';
 
@@ -53,4 +59,36 @@ export function quotePonsBuy(q: { quoteIn: bigint; quoteReserve: bigint; tokenRe
 export function gapPercent(quote: bigint, min: bigint) {
   if (quote === 0n) return 0;
   return Number(((quote - min) * 10_000n) / quote) / 100;
+}
+
+export const v4QuoterAbi = parseAbi([
+  'struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }',
+  'struct QuoteExactSingleParams { PoolKey poolKey; bool zeroForOne; uint128 exactAmount; bytes hookData; }',
+  'function quoteExactInputSingle(QuoteExactSingleParams params) returns (uint256 amountOut, uint256 gasEstimate)',
+]);
+export const universalRouterAbi = parseAbi(['function execute(bytes commands, bytes[] inputs, uint256 deadline) payable']);
+export const permit2Abi = parseAbi(['function approve(address token, address spender, uint160 amount, uint48 expiration)']);
+
+const poolKeyTuple = { type: 'tuple', components: [{ name: 'currency0', type: 'address' }, { name: 'currency1', type: 'address' }, { name: 'fee', type: 'uint24' }, { name: 'tickSpacing', type: 'int24' }, { name: 'hooks', type: 'address' }] } as const;
+const exactInSingle = [{ type: 'tuple', components: [{ ...poolKeyTuple, name: 'poolKey' }, { name: 'zeroForOne', type: 'bool' }, { name: 'amountIn', type: 'uint128' }, { name: 'amountOutMinimum', type: 'uint128' }, { name: 'maxHopSlippage', type: 'uint256' }, { name: 'hookData', type: 'bytes' }] }] as const;
+const currencyAmount = [{ type: 'address' }, { type: 'uint256' }] as const;
+
+export type PoolKey = { currency0: `0x${string}`; currency1: `0x${string}`; fee: number; tickSpacing: number; hooks: `0x${string}` };
+export type V4Buy = { poolKey: PoolKey; zeroForOne: boolean; amountIn: bigint; amountOutMinimum: bigint; settleCurrency: `0x${string}`; settleAmount: bigint; takeCurrency: `0x${string}`; takeMin: bigint; deadline: bigint };
+
+/** One V4_SWAP command with SWAP_EXACT_IN_SINGLE, SETTLE_ALL, TAKE_ALL: the only router call Cosign drafts. */
+export function decodeV4Buy(data: `0x${string}`): V4Buy | null {
+  try {
+    const { args } = decodeFunctionData({ abi: universalRouterAbi, data });
+    const [commands, inputs, deadline] = args;
+    if (commands !== '0x10' || inputs.length !== 1) return null;
+    const [actions, params] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], inputs[0]);
+    if (actions !== '0x060c0f' || params.length !== 3) return null;
+    const [swap] = decodeAbiParameters(exactInSingle, params[0]);
+    const [settleCurrency, settleAmount] = decodeAbiParameters(currencyAmount, params[1]);
+    const [takeCurrency, takeMin] = decodeAbiParameters(currencyAmount, params[2]);
+    return { poolKey: swap.poolKey as PoolKey, zeroForOne: swap.zeroForOne, amountIn: swap.amountIn, amountOutMinimum: swap.amountOutMinimum, settleCurrency, settleAmount, takeCurrency, takeMin, deadline };
+  } catch {
+    return null;
+  }
 }
