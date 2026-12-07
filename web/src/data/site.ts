@@ -1,7 +1,6 @@
 // Assumptions the owner must confirm or replace:
 // - url: the Netlify domain is a guess until the first deploy.
 // - github / x: empty until the accounts exist; empty links are hidden, never shown dead.
-// - token.contract: null until the Pons launch.
 // - network RPC and explorer: taken from public docs; verify before launch.
 
 export const site = {
@@ -38,18 +37,18 @@ export const networks = {
 export type NetworkId = keyof typeof networks;
 
 export const token = {
-  contract: null as string | null,
+  contract: '0x9F3F9cbD3A2b8afc90C850CdAC541C9D24d472Cc' as string | null,
   // The token's own page on Pons, once it exists. The Buy button stays disabled until then.
   ponsUrl: null as string | null,
   // Creator fee as set in the Pons form, e.g. '1%'. Shown only when filled in.
-  creatorFee: null as string | null,
+  creatorFee: '2%' as string | null,
   // Least $NIROAD a wallet holds to use the desk, as a decimal string, e.g. '100000'. While null, or
   // before the contract is set, the desk is open to everyone.
   holderMin: null as string | null,
   // Launch settings from the Pons form. Each stays blank on the site until it is filled in here.
-  pair: null as string | null,
+  pair: 'ETH' as string | null,
   creatorBuy: null as string | null,
-  buyback: null as boolean | null,
+  buyback: false as boolean | null,
   launchpad: 'Pons',
   launchpadDocs: 'https://pons-labs-llc.mintlify.site/protocol/bonding-curve',
   launchpadUrl: 'https://ponsfamily.com',

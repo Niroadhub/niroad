@@ -5,6 +5,16 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: '$NIROAD is live',
+    items: [
+      'The $NIROAD contract, 0x9F3F9cbD3A2b8afc90C850CdAC541C9D24d472Cc, shows on the home page and the token page with a button to copy it.',
+      'The launch record reads from the chain: paired with ETH, a 2% creator fee, and buyback off.',
+    ],
+  },
+  {
+    commit: '72ef8b7',
+    date: '2026-12-07',
+    time: '23:22',
     title: 'Docs in step with the site',
     items: [
       'The GitHub repository links to niroadsign.com and is tagged mcp, robinhood-chain, ai-agents, wallet and arbitrum-orbit.',
