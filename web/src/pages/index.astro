@@ -32,13 +32,25 @@ import '../styles/sheet.css';
 
   <TryDemo />
 
-  <section class="statement" aria-label="Why Cosign exists">
-    <div class="wrap">
-    <p class="statement__text" data-split="lines">Handing an agent your private key is the fastest way to lose a wallet.</p>
-    <p class="statement__more" data-reveal="fade">
-      Stock tokens on Robinhood Chain trade around the clock, and agents are starting to trade them.
-      With Cosign, the agent writes the transaction and your wallet stays the only thing that can send it.
-    </p>
+  <section class="statement" aria-labelledby="statement-title">
+    <div class="wrap grid statement__grid">
+      <div class="statement__copy">
+        <h2 id="statement-title" class="statement__text" data-split="lines">Handing an agent your private key is the fastest way to lose a wallet.</h2>
+        <p class="statement__more" data-reveal="fade">
+          Stock tokens on Robinhood Chain trade around the clock, and agents are starting to trade them.
+          With Cosign, the agent writes the transaction and your wallet stays the only thing that can send it.
+        </p>
+      </div>
+      <figure class="sheet statement__sheet" data-reveal="up">
+        <div class="statement__field" aria-hidden="true">
+          <span class="statement__label">Private key</span>
+          <span class="statement__input"><span class="statement__dots">0x••••••••••••••••••••••••••••</span></span>
+        </div>
+        <p class="stamp stamp--void statement__stamp" aria-hidden="true">Void</p>
+        <figcaption class="statement__caption">
+          Cosign has no field for this. Not on the sign page, not in the MCP server.
+        </figcaption>
+      </figure>
     </div>
   </section>
 
@@ -179,29 +191,65 @@ import '../styles/sheet.css';
 
   /* The one dark band: carbon paper. The argument sits on the copy sheet, not the form. */
   .statement {
-    padding-block: clamp(5rem, 3rem + 7vw, 10rem);
+    padding-block: clamp(4.5rem, 3rem + 6vw, 9rem);
     margin-bottom: clamp(5rem, 3rem + 6vw, 9rem);
     background: var(--c-fg);
     color: var(--c-paper);
   }
+  .statement__grid { align-items: center; row-gap: clamp(3rem, 2rem + 3vw, 4rem); }
+  .statement__copy { grid-column: 1 / span 6; display: grid; gap: clamp(1.75rem, 1rem + 2vw, 2.75rem); }
   .statement__text {
     font-family: var(--f-display);
-    font-size: clamp(1.9rem, 1.2rem + 2.8vw, 4rem);
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    max-width: 20ch;
-    margin-left: calc((100% - var(--gutter) * 11) / 12 + var(--gutter));
+    font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4.75rem);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    max-width: 15ch;
+    margin-left: -0.04em;
   }
   .statement__more {
-    font-family: var(--f-display);
-    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.875rem);
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-    max-width: 38ch;
-    margin-top: clamp(1.75rem, 1rem + 2vw, 3rem);
-    margin-left: calc((100% - var(--gutter) * 11) / 12 * 4 + var(--gutter) * 4);
+    font-size: var(--t-m);
+    line-height: 1.5;
+    max-width: 44ch;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgb(247 249 247 / 0.28);
     color: rgb(247 249 247 / 0.86);
   }
+  .statement__sheet {
+    grid-column: 8 / span 5;
+    margin: 0;
+    gap: 1.25rem;
+    color: var(--c-fg);
+    transform: rotate(-1.2deg);
+  }
+  .statement__field { display: grid; gap: 0.5rem; padding-top: clamp(3rem, 2rem + 2vw, 4.5rem); }
+  .statement__label { font-size: var(--t-body); font-weight: 560; }
+  .statement__input {
+    position: relative;
+    display: block;
+    min-height: 56px;
+    padding: 0.9rem 1rem;
+    font-size: var(--t-m);
+    background: #fff;
+    border: 1.5px solid var(--c-line-strong);
+    border-radius: var(--radius);
+    font-family: var(--f-mono);
+    color: var(--c-muted);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .statement__input::after {
+    content: '';
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    top: 50%;
+    height: 2px;
+    background: var(--c-void);
+    transform: rotate(-2deg);
+  }
+  .statement__stamp { top: 1rem; right: 1rem; font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.5rem); background: none; }
+  .statement__caption { font-size: var(--t-body); line-height: 1.45; color: var(--c-muted); }
 
   .section-title {
     font-family: var(--f-display);
@@ -271,6 +319,8 @@ import '../styles/sheet.css';
   .stamp--pending { color: var(--c-muted); }
 
   @media (max-width: 1023.98px) {
+    .statement__copy, .statement__sheet { grid-column: 1 / -1; }
+    .statement__sheet { transform: none; max-width: 28rem; }
     .hero__copy, .hero__sheet { grid-column: 1 / -1; }
     .hero__grid { min-height: 0; }
     .hero__lead { max-width: 46ch; }
@@ -280,7 +330,6 @@ import '../styles/sheet.css';
     .token__sheet { transform: none; }
   }
   @media (max-width: 767px) {
-    .statement__text, .statement__more { margin-left: 0; }
     .hero__more { display: none; }
     .hero__grid { padding-block: 1.75rem 2.5rem; row-gap: 2rem; }
     .hero__copy { gap: 1rem; }
