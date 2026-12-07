@@ -40,6 +40,8 @@ Once it is published to npm, the config becomes `"command": "npx", "args": ["-y"
 | `NIROAD_RPC_URL` | public RPC | Your own Robinhood Chain RPC. |
 | `NIROAD_SIGN_URL` | `https://niroadsign.com/sign` | Where draft links point. Change it if you host the sign page yourself. |
 
+Configs written before the rename from Cosign still work: each setting is also read under its old `COSIGN_` name, and the `NIROAD_` name wins when both are set.
+
 ## Tools
 
 | Tool | Writes a draft | Inputs |

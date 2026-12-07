@@ -5,6 +5,26 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-07',
+    title: 'Docs in step with the site',
+    items: [
+      'The GitHub repository links to niroadsign.com and is tagged mcp, robinhood-chain, ai-agents, wallet and arbitrum-orbit.',
+      'The MCP server README says that settings under the old COSIGN_ names are still read, and that a NIROAD_ name wins when both are set.',
+    ],
+  },
+  {
+    commit: 'b909aca',
+    date: '2026-12-07',
+    time: '23:03',
+    title: 'X beside GitHub, and a copy that works in wallet browsers',
+    items: [
+      'In the footer, the X mark sits next to GitHub instead of on a row of its own.',
+      'Copy address still copies the token contract when a browser, such as a wallet app’s built-in one, blocks the clipboard.',
+    ],
+  },
+  {
+    commit: '8096bae',
+    date: '2026-12-07',
+    time: '22:46',
     title: 'A home at niroadsign.com',
     items: [
       'The site, the sign page and every draft link from the MCP server now use niroadsign.com.',
