@@ -49,13 +49,34 @@ test('refuses bad settings, bad bodies and other methods', async () => {
   assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
 });
 
-test('logs tool names only, never their arguments', async () => {
+test('logs the kind of request and the tool, never arguments or addresses', async () => {
   const lines = [];
-  await handleHttp(
-    new Request('https://niroadsign.com/mcp', { method: 'POST', headers: H, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'niroad_draft_transfer', arguments: { to: RECIPIENT, amount: '0.01' } } }) }),
-    { log: (l) => lines.push(l) },
-  );
-  assert.deepEqual(lines, ['niroad mcp mainnet: niroad_draft_transfer']);
+  const log = { log: (l) => lines.push(l) };
+  const send = (body, query = '') =>
+    handleHttp(new Request(`https://niroadsign.com/mcp${query}`, { method: 'POST', headers: H, body: JSON.stringify(body) }), log);
+  await send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: '2' } } });
+  await send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+  await send({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, '?network=testnet');
+  await send({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'niroad_draft_transfer', arguments: { to: RECIPIENT, amount: '0.01' } } });
+  await send({ jsonrpc: '2.0', id: 4, method: 'initialize', params: { clientInfo: { name: `me ${RECIPIENT}` } } });
+  await send({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: RECIPIENT } });
+  await send([{ jsonrpc: '2.0', id: 6, result: {} }, 7, null]);
+  await send({}, '?max_eth=lots');
+  await handleHttp(new Request('https://niroadsign.com/mcp'), log);
+  await handleHttp(new Request('https://niroadsign.com/mcp', { method: 'OPTIONS' }), log);
+  assert.deepEqual(lines, [
+    'niroad mcp mainnet: initialize (claude-code)',
+    'niroad mcp mainnet: notifications/initialized',
+    'niroad mcp testnet: tools/list',
+    'niroad mcp mainnet: tools/call niroad_draft_transfer',
+    'niroad mcp mainnet: initialize (other)',
+    'niroad mcp mainnet: tools/call other',
+    'niroad mcp mainnet: response, other, other',
+    'niroad mcp: bad URL settings',
+    'niroad mcp: GET refused',
+    'niroad mcp: OPTIONS',
+  ]);
+  assert.ok(lines.every((l) => !/0x/i.test(l)));
 });
 
 test('a URL cannot change the RPC or the sign page', () => {

@@ -5,6 +5,16 @@ export const changelog: Change[] = [
   {
     commit: null,
     date: '2026-12-08',
+    title: 'What the hosted server logs',
+    items: [
+      'The hosted MCP server now logs the kind of each request: connecting, listing tools or calling one, with the name your MCP client gives itself. It still never logs what you send to a tool.',
+      'The terms say exactly what that log holds.',
+    ],
+  },
+  {
+    commit: '88a37d2',
+    date: '2026-12-08',
+    time: '02:31',
     title: 'Connect without installing',
     items: [
       'The MCP server now also runs at niroadsign.com/mcp. Point Claude Code, Cursor, Claude Desktop or any MCP client at it, with nothing to clone or install.',

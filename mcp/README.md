@@ -20,7 +20,7 @@ Claude Desktop and claude.ai: add a custom connector with the same URL. A client
 
 Settings go in the URL: `max_eth`, `allow_to` (addresses separated by commas) and `network` (`mainnet` or `testnet`). The RPC and the sign page are fixed, so a URL cannot point drafts at another site. Each IP address can make 60 requests a minute.
 
-What your agent sends to a tool passes through a Netlify Function while the draft is written. The code keeps none of it and logs only the name of each tool called; Netlify keeps its standard request logs. Run the server yourself to keep all of it on your machine. The endpoint is `src/http.js`, served by `web/netlify/functions/mcp.mjs`.
+What your agent sends to a tool passes through a Netlify Function while the draft is written. The code keeps none of it. For each request it logs the network, the kind of request, the tool's name and the client's own name (such as `claude-code`), never arguments or addresses; Netlify keeps its standard request logs. Run the server yourself to keep all of it on your machine. The endpoint is `src/http.js`, served by `web/netlify/functions/mcp.mjs`.
 
 ## Install
 
@@ -89,7 +89,7 @@ Browsers never send the part after `#` to a server. Anyone who has the link can 
 npm test
 ```
 
-`test/http.test.js` sends requests straight to the hosted endpoint's handler: initialize, the tool list, limits read from the URL and enforced, bad settings and methods refused, and that only tool names are logged.
+`test/http.test.js` sends requests straight to the hosted endpoint's handler: initialize, the tool list, limits read from the URL and enforced, bad settings and methods refused, and that the log holds the kind of request, the tool and the client name, never an address.
 
 The server tests run it over stdio with the MCP SDK client: tool list, ETH transfer, unlimited approval on testnet, policy refusals, reading a draft back, tampered links, and the testnet refusal of swaps and Pons buys.
 
